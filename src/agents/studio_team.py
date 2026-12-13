@@ -52,40 +52,77 @@ except ImportError:
 # ---------------------------------------------------------------------------
 
 AGNO_INSTALL_HINT = (
-    "Framework 'agno' não está instalado no ambiente Python atual.\n"
+    "Framework 'agno' ou dependências auxiliares indisponíveis no ambiente Python atual.\n"
     "Execute:\n"
     "    pip install -r requirements.txt\n"
     "ou diretamente:\n"
     "    pip install -U agno google-genai sqlalchemy uvicorn fastapi"
 )
 
+
+def _garantir_compatibilidade_google_genai_agno() -> None:
+    """Compatibiliza `agno 3.x` com `google-genai 1.47.x` (última versão para Python 3.9).
+
+    O `agno 3.3.x` importa `google.genai.types.FileSearch` no carregamento do módulo
+    `agno.models.google.gemini`, símbolo introduzido apenas em versões mais recentes
+    do `google-genai` (Python 3.10+). Definimos um stub mínimo apenas se ausente.
+    """
+    try:
+        import google.genai.types as gtypes  # type: ignore
+
+        if not hasattr(gtypes, "FileSearch"):
+            setattr(gtypes, "FileSearch", type("FileSearch", (), {}))
+    except Exception:
+        pass
+
+
+AGNO_PACKAGE_INSTALLED = False
 AGNO_AVAILABLE = False
 AGNO_VERSION = "não instalado"
+AGNO_IMPORT_ERROR = ""
 _AGNO_IMPORT_ERROR = ""
 
 try:
     import agno  # type: ignore
-    from agno.agent import Agent  # type: ignore
-    from agno.models.google import Gemini  # type: ignore
-    from agno.team import Team  # type: ignore
 
-    AGNO_AVAILABLE = True
+    AGNO_PACKAGE_INSTALLED = True
     AGNO_VERSION = str(getattr(agno, "__version__", "instalado"))
-except ImportError as exc:
+except Exception as exc:
+    AGNO_IMPORT_ERROR = f"Falha ao importar 'agno': {type(exc).__name__}: {exc}"
+    _AGNO_IMPORT_ERROR = AGNO_IMPORT_ERROR
+
+if AGNO_PACKAGE_INSTALLED:
+    try:
+        _garantir_compatibilidade_google_genai_agno()
+        from agno.agent import Agent  # type: ignore
+        from agno.models.google import Gemini  # type: ignore
+        from agno.team import Team  # type: ignore
+
+        AGNO_AVAILABLE = True
+    except Exception as exc:
+        Agent = None  # type: ignore[assignment,misc]
+        Team = None  # type: ignore[assignment,misc]
+        Gemini = None  # type: ignore[assignment,misc]
+        AGNO_IMPORT_ERROR = (
+            f"Pacote 'agno' ({AGNO_VERSION}) encontrado, mas falhou ao carregar "
+            f"Agent/Team/Gemini: {type(exc).__name__}: {exc}"
+        )
+        _AGNO_IMPORT_ERROR = AGNO_IMPORT_ERROR
+else:
     Agent = None  # type: ignore[assignment,misc]
     Team = None  # type: ignore[assignment,misc]
     Gemini = None  # type: ignore[assignment,misc]
-    _AGNO_IMPORT_ERROR = str(exc)
 
 
 class AgnoNotInstalledError(RuntimeError):
-    """Lançada quando uma operação exige o pacote `agno` e ele não está instalado."""
+    """Lançada quando uma operação exige o pacote `agno` e ele não pôde ser carregado."""
 
 
 def _exigir_agno() -> None:
     if not AGNO_AVAILABLE:
-        detalhe = f" ({_AGNO_IMPORT_ERROR})" if _AGNO_IMPORT_ERROR else ""
-        raise AgnoNotInstalledError(f"{AGNO_INSTALL_HINT}{detalhe}")
+        if AGNO_IMPORT_ERROR:
+            raise AgnoNotInstalledError(f"{AGNO_IMPORT_ERROR}\n\n{AGNO_INSTALL_HINT}")
+        raise AgnoNotInstalledError(AGNO_INSTALL_HINT)
 
 
 def _filtrar_kwargs_suportados(callable_obj: Any, kwargs: Dict[str, Any]) -> Dict[str, Any]:
@@ -115,7 +152,7 @@ def resolver_modelo_padrao() -> str:
                 return str(cfg["default_model"])
         except (OSError, json.JSONDecodeError):
             pass
-    return "gemini-2.5-flash"
+    return "gemini-3.5-flash-lite"
 
 
 def resolver_api_key(api_key: Optional[str] = None) -> str:
@@ -277,7 +314,9 @@ def describe_team(
         "name": "Orquestrador do Estúdio (Gaming Media Studio)",
         "framework": "Agno",
         "agno_installed": AGNO_AVAILABLE,
+        "agno_package_installed": AGNO_PACKAGE_INSTALLED,
         "agno_version": AGNO_VERSION,
+        "agno_import_error": AGNO_IMPORT_ERROR,
         "install_hint": "" if AGNO_AVAILABLE else AGNO_INSTALL_HINT,
         "mode": "coordinate",
         "model": modelo,
@@ -303,11 +342,15 @@ def format_team_overview(
 ) -> str:
     """Formata um resumo legível do time Agno para exibição em terminal/CLI."""
     info = describe_team(model_id=model_id, session_db_path=session_db_path)
-    status_agno = (
-        f"instalado (v{info['agno_version']})"
-        if info["agno_installed"]
-        else "NÃO instalado (execute: pip install -r requirements.txt)"
-    )
+    if info["agno_installed"]:
+        status_agno = f"instalado e pronto (v{info['agno_version']})"
+    elif info["agno_package_installed"]:
+        status_agno = (
+            f"instalado (v{info['agno_version']}), mas com erro de importação: "
+            f"{info['agno_import_error']}"
+        )
+    else:
+        status_agno = "NÃO instalado (execute: pip install -r requirements.txt)"
     status_key = "configurada" if info["api_key_configured"] else "AUSENTE (defina GEMINI_API_KEY no .env)"
 
     linhas = [
@@ -455,10 +498,17 @@ def create_studio_team(
         "Ao concluir, apresente um relatório consolidado destacando: decisão da triagem, plano/arquivos de edição, pacote de copy e IDs dos ASKs pendentes.",
     ]
 
+    try:
+        from agno.team.mode import TeamMode  # type: ignore
+
+        team_mode: Any = TeamMode.coordinate
+    except ImportError:
+        team_mode = "coordinate"
+
     team_kwargs: Dict[str, Any] = {
         "id": "studio_team",
         "name": "Orquestrador do Estúdio",
-        "mode": "coordinate",
+        "mode": team_mode,
         "model": leader_model,
         "members": [
             agentes["triador"],
@@ -645,7 +695,8 @@ def create_playground_app(
         debug_mode=debug_mode,
     )
 
-    # Agno v2.x: AgentOS
+    # Agno v2.x / v3.x: AgentOS
+    erros_playground: List[str] = []
     try:
         from agno.os import AgentOS  # type: ignore
 
@@ -656,8 +707,8 @@ def create_playground_app(
             teams=[team],
         )
         return agent_os.get_app()
-    except ImportError:
-        pass
+    except Exception as exc:
+        erros_playground.append(f"agno.os.AgentOS: {type(exc).__name__}: {exc}")
 
     # Agno v1.x: Playground
     try:
@@ -668,11 +719,14 @@ def create_playground_app(
             teams=[team],
         )
         return playground.get_app()
-    except ImportError as exc:
-        raise RuntimeError(
-            "Nem 'agno.os.AgentOS' nem 'agno.playground.Playground' foram encontrados. "
-            "Instale com: pip install -U agno fastapi uvicorn"
-        ) from exc
+    except Exception as exc:
+        erros_playground.append(f"agno.playground.Playground: {type(exc).__name__}: {exc}")
+
+    raise RuntimeError(
+        "Não foi possível inicializar o Agno Playground / AgentOS. "
+        f"Detalhes: {' | '.join(erros_playground)}. "
+        "Instale as dependências web/SQLite com: pip install -U fastapi uvicorn sqlalchemy"
+    )
 
 
 def launch_playground(
@@ -801,7 +855,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--host", default="127.0.0.1", help="Host do Agno Playground.")
     parser.add_argument("--port", type=int, default=7777, help="Porta do Agno Playground.")
-    parser.add_argument("--model", default=None, help="ID do modelo Gemini (ex.: gemini-2.5-flash).")
+    parser.add_argument("--model", default=None, help="ID do modelo Gemini (ex.: gemini-3.5-flash-lite).")
     parser.add_argument("--session-id", default="studio_cli", help="ID da sessão SQLite.")
     parser.add_argument("--no-debug", action="store_true", help="Desativa logs verbosos do Agno.")
     return parser

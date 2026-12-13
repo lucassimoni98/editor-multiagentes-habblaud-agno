@@ -183,6 +183,8 @@ class TestConfiguracoesEContratos(unittest.TestCase):
         prompts_cfg = json.loads(prompts_path.read_text(encoding="utf-8"))
         channels_cfg = json.loads(channels_path.read_text(encoding="utf-8"))
 
+        self.assertEqual(prompts_cfg.get("default_model"), "gemini-3.5-flash-lite")
+
         status_esperados = {
             "APROVADO",
             "DESCARTADO_SEM_AUDIO",
@@ -800,6 +802,24 @@ class TestGovernancaHeartbeatEAsks(unittest.TestCase):
             self.assertEqual(asks_pendentes[0]["canal_id"], "rei_do_aram")
             self.assertTrue((tmp_path / "logs.xlsx").exists())
 
+            # Regressão #38: erros na análise devem propagar e marcar status ALERTA
+            hb_erro = HeartbeatOrchestrator(
+                db=db,
+                approval_manager=gov,
+                config=cfg,
+                sync_fn=lambda: {"novos_clipes": [{"arquivo_caminho": "fake.mp4"}], "erros": []},
+                analyze_fn=lambda clipes: {
+                    "aprovados": 0,
+                    "analisados": len(clipes),
+                    "erros": ["404 NOT_FOUND simulado"],
+                },
+                edit_fn=lambda: {"cortes_criados": 0, "erros": []},
+                thumb_fn=lambda: {"erros": []},
+            )
+            res_erro = hb_erro.executar_ciclo()
+            self.assertEqual(res_erro["status"], "ALERTA")
+            self.assertTrue(any("404 NOT_FOUND" in e for e in res_erro.get("erros", [])))
+
 
 class TestImportacaoSintaxeECLI(unittest.TestCase):
     """Garante zero erros de sintaxe/importação em todos os módulos e valida `run_studio.py`."""
@@ -887,6 +907,8 @@ class TestAgnoMultiagente(unittest.TestCase):
     def test_describe_team_e_tools_com_contexto_isolado(self) -> None:
         from src.agents.studio_team import (
             AGNO_AVAILABLE,
+            AGNO_IMPORT_ERROR,
+            AGNO_PACKAGE_INSTALLED,
             AgnoNotInstalledError,
             create_studio_team,
             describe_team,
@@ -902,8 +924,12 @@ class TestAgnoMultiagente(unittest.TestCase):
         )
         from src.storage.logger_db import StudioLoggerDB
 
+        self.assertIsInstance(AGNO_PACKAGE_INSTALLED, bool)
+        self.assertIsInstance(AGNO_IMPORT_ERROR, str)
+
         info = describe_team()
         self.assertEqual(info["team_id"], "studio_team")
+        self.assertEqual(info.get("model") or info.get("model_id"), "gemini-3.5-flash-lite")
         membros_ids = {m["id"] for m in info["members"]}
         self.assertEqual(
             membros_ids,
@@ -913,7 +939,10 @@ class TestAgnoMultiagente(unittest.TestCase):
         self.assertIn("triador", overview)
         self.assertIn("gatekeeper", overview)
 
-        if not AGNO_AVAILABLE:
+        if AGNO_AVAILABLE:
+            team = create_studio_team(api_key="test_dummy_key_only")
+            self.assertIsNotNone(team)
+        else:
             with self.assertRaises(AgnoNotInstalledError):
                 create_studio_team()
 

@@ -54,6 +54,13 @@ GAME_TO_CHANNEL_DEFAULT: Dict[str, str] = {
 
 PLAYER_NICKS_DEFAULT: List[str] = ["lucas734", "lucassimoni"]
 
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+FALLBACK_GEMINI_MODELS: Sequence[str] = (
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash",
+)
+
 PROMPT_SISTEMA_FALLBACK = (
     "Você é o Editor-Chefe e Diretor de Triagem da Gaming Media Studio, responsável "
     "pelos canais de humor/zoeira 'Leão do Frenético' (Valorant) e 'Rei do ARAM' (LoL). "
@@ -343,8 +350,17 @@ class ClipAnalyzer:
             model_name
             or os.environ.get("GEMINI_MODEL")
             or self.prompts_config.get("default_model")
-            or "gemini-2.5-flash"
+            or DEFAULT_GEMINI_MODEL
         )
+        # Lista ordenada de modelos para fallback automático caso o modelo configurado retorne 404
+        candidatos: List[str] = [self.model_name]
+        fallback_cfg = str(self.prompts_config.get("fallback_model") or "").strip()
+        if fallback_cfg and fallback_cfg not in candidatos:
+            candidatos.append(fallback_cfg)
+        for m in FALLBACK_GEMINI_MODELS:
+            if m not in candidatos:
+                candidatos.append(m)
+        self.model_fallbacks: List[str] = candidatos
         self.api_key = (
             api_key
             if api_key is not None
@@ -415,15 +431,44 @@ class ClipAnalyzer:
                     f"Gemini falhou ao processar o arquivo de vídeo: {caminho_video.name}"
                 )
 
-            response = client.models.generate_content(
-                model=self.model_name,
-                contents=[uploaded_file, usuario],
-                config=types.GenerateContentConfig(
-                    system_instruction=sistema,
-                    response_mime_type="application/json",
-                    temperature=0.2,
-                ),
-            )
+            response = None
+            ultimo_erro: Optional[Exception] = None
+            modelos_tentar: List[str] = list(self.model_fallbacks)
+            idx = 0
+            while idx < len(modelos_tentar):
+                modelo_atual = modelos_tentar[idx]
+                idx += 1
+                try:
+                    response = client.models.generate_content(
+                        model=modelo_atual,
+                        contents=[uploaded_file, usuario],
+                        config=types.GenerateContentConfig(
+                            system_instruction=sistema,
+                            response_mime_type="application/json",
+                            temperature=0.2,
+                        ),
+                    )
+                    self.model_name = modelo_atual
+                    break
+                except Exception as exc:
+                    ultimo_erro = exc
+                    msg_erro = str(exc)
+                    if "404" in msg_erro or "NOT_FOUND" in msg_erro:
+                        # Se a própria API sugerir um modelo substituto (ex: models/gemini-3.5-flash-lite), prioriza-o
+                        sugerido = re.search(
+                            r"use\s+models/([a-zA-Z0-9._-]+)", msg_erro
+                        )
+                        if sugerido:
+                            nome_sugerido = sugerido.group(1)
+                            if nome_sugerido not in modelos_tentar:
+                                modelos_tentar.insert(idx, nome_sugerido)
+                        continue
+                    raise
+
+            if response is None:
+                raise RuntimeError(
+                    f"Nenhum modelo Gemini disponível ({', '.join(modelos_tentar)}): {ultimo_erro}"
+                )
 
             dados = _limpar_e_carregar_json(getattr(response, "text", "") or "")
             custo_usd = self._estimar_custo_resposta(response)
@@ -737,6 +782,7 @@ class ClipAnalyzer:
                 erros.append(f"{nome}: {exc}")
 
         manifesto = self.salvar_manifesto_triagem()
+        manifesto["erros_ultimo_lote"] = list(erros)
 
         status_final = "CONCLUIDO" if not erros else "CONCLUIDO_COM_AVISOS"
         self.logger_db.finalizar_execucao(

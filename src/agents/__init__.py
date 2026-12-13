@@ -2,7 +2,9 @@
 
 from src.agents.studio_team import (
     AGNO_AVAILABLE,
+    AGNO_IMPORT_ERROR,
     AGNO_INSTALL_HINT,
+    AGNO_PACKAGE_INSTALLED,
     AGNO_VERSION,
     AgnoNotInstalledError,
     build_gemini_model,
@@ -33,7 +35,9 @@ from src.agents.tools import (
 
 __all__ = [
     "AGNO_AVAILABLE",
+    "AGNO_IMPORT_ERROR",
     "AGNO_INSTALL_HINT",
+    "AGNO_PACKAGE_INSTALLED",
     "AGNO_VERSION",
     "ALL_STUDIO_TOOLS",
     "AgnoNotInstalledError",

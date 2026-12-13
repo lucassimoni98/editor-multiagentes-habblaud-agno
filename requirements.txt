@@ -1,8 +1,11 @@
 # Gaming Media Studio - Dependências Consolidadas (Python 3.9+)
 
-# IA Multimodal (Gemini) & Framework Multiagente (Agno)
+# IA Multimodal (Gemini) & Framework Multiagente (Agno + Playground/AgentOS)
 google-genai>=1.10.0
 agno>=1.2.0
+sqlalchemy>=2.0.0
+fastapi>=0.115.0
+uvicorn>=0.30.0
 
 # Ingestão & HTTP
 gdown>=5.2.0

@@ -227,10 +227,13 @@ class HeartbeatOrchestrator:
                         if isinstance(aprovados_val, list)
                         else int(aprovados_val or 0)
                     )
+                    erros_lote = list(
+                        res.get("erros_ultimo_lote") or res.get("erros") or []
+                    )
                     return {
                         "aprovados": total_aprovados,
                         "analisados": len(caminhos),
-                        "erros": list(res.get("erros", [])),
+                        "erros": erros_lote,
                     }
         except Exception as exc:
             return {"aprovados": 0, "analisados": 0, "erros": [f"Análise indisponível: {exc}"]}
@@ -420,14 +423,14 @@ class HeartbeatOrchestrator:
 
                 pendentes = self.approval_manager.listar_pendentes()
                 custo_total = self.db.obter_custo_total_usd()
-                status_ciclo = "OK" if not erros else "OK_COM_AVISOS"
+                status_ciclo = "OK" if not erros else "ALERTA"
                 mensagem = (
                     f"Ciclo {ciclo_id}: {novos_clipes_qtd} novos clipes, "
                     f"{aprovados_qtd} aprovados, {cortes_criados_qtd} cortes, "
                     f"{len(pendentes)} ASKs pendentes."
                 )
                 if erros:
-                    mensagem += f" Avisos: {'; '.join(erros[:3])}"
+                    mensagem += f" Erros/Avisos: {'; '.join(erros[:3])}"
 
                 executado_em = agora_iso()
                 self.db.registrar_heartbeat(
