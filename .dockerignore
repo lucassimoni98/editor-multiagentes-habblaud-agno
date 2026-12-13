@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.pytest_cache/
+data/raw_clips/
+data/*.db
+data/*.xlsx
+output/
+*.log
+.DS_Store

@@ -1,0 +1,24 @@
+# Gaming Media Studio - Dependências Consolidadas (Python 3.9+)
+
+# IA Multimodal (Gemini) & Framework Multiagente (Agno)
+google-genai>=1.10.0
+agno>=1.2.0
+
+# Ingestão & HTTP
+gdown>=5.2.0
+requests>=2.31.0
+python-dotenv>=1.0.1
+
+# Dados, Logs SQLite & Exportação Excel
+pandas>=2.0.0
+openpyxl>=3.1.2
+
+# Edição de Imagens & Thumbnails (FFmpeg é dependência de sistema)
+Pillow>=10.2.0
+
+# Interface Gráfica Desktop (Central de Aprovações - Asks Piscantes)
+customtkinter>=5.2.2
+
+# Qualidade, Testes e Empacotamento (.exe / app)
+pytest>=8.0.0
+pyinstaller>=6.6.0

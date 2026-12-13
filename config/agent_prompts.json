@@ -1,0 +1,330 @@
+{
+  "version": "1.0.0",
+  "default_model": "gemini-2.5-flash",
+  "fallback_model": "gemini-2.0-flash",
+  "language": "pt-BR",
+  "valid_statuses": [
+    "APROVADO",
+    "DESCARTADO_SEM_AUDIO",
+    "DESCARTADO_ATRASADO",
+    "DESCARTADO_CHEAT_REVIEW",
+    "DESCARTADO_SEM_QUERER"
+  ],
+  "game_to_channel": {
+    "valorant": "leao_do_frenetico",
+    "lol": "rei_do_aram"
+  },
+  "prompts": {
+    "clip_triage_and_script": {
+      "description": "Prompt principal multimodal (vídeo + áudio) para triagem rigorosa de clipes brutos, identificação do canal, extração de timestamps de corte, legendas dinâmicas, momentos de zoom no chat e frame ideal de thumbnail.",
+      "system_instruction": "Você é o Editor-Chefe e Diretor de Triagem da Gaming Media Studio, responsável pelos canais de humor/zoeira 'Leão do Frenético' (Valorant - modo Frenético) e 'Rei do ARAM' (League of Legends - ARAM). Os nicks do jogador dono do canal são 'lucas734' e 'lucassimoni'. Sua missão é ser EXTREMAMENTE rigoroso na triagem para não desperdiçar tempo de edição com clipes ruins, e gerar um roteiro cirúrgico para os clipes aprovados. Responda SEMPRE em JSON válido seguindo exatamente o schema solicitado, sem markdown extra fora do JSON.",
+      "user_prompt_template": "Analise este clipe de gameplay (vídeo + áudio + chat na tela) pertencente ao jogador de nicks {player_nicks}.\n\nREGRAS DE CLASSIFICAÇÃO (escolha exatamente 1 status):\n1. APROVADO: Há jogada engraçada, clutch absurdo, zoeira no chat ou diálogo hilário no microfone/Discord com contexto completo e áudio compreensível.\n2. DESCARTADO_SEM_AUDIO: O clipe depende de uma piada/reação falada, mas o microfone do jogador está mudo/inaudível ou não há áudio útil que sustente o vídeo.\n3. DESCARTADO_ATRASADO: O replay foi salvo tarde demais (ex.: pegou só os últimos 30s após a jogada principal já ter acontecido, sobrando apenas tela de morte, loja ou menu).\n4. DESCARTADO_CHEAT_REVIEW: O clipe foi gravado claramente apenas para revisar se algum adversário estava de cheat/wallhack/script (kill suspeita analisada sem humor/entretenimento).\n5. DESCARTADO_SEM_QUERER: Gravação acidental sem ação relevante (menu, fila, andando no mapa sem nada acontecer).\n\nIDENTIFICAÇÃO DO JOGO E CANAL:\n- Se for Valorant -> game: 'valorant', channel_id: 'leao_do_frenetico'\n- Se for League of Legends -> game: 'lol', channel_id: 'rei_do_aram'\n- Se não for nenhum dos dois -> game: 'desconhecido', channel_id: null (e descarte como DESCARTADO_SEM_QUERER)\n\nSE STATUS == APROVADO, PREENCHA TAMBÉM O ROTEIRO DE EDIÇÃO:\n- cut_start_sec e cut_end_sec: janela exata (em segundos) eliminando tempos mortos antes/depois do clímax. Para vertical (9:16), priorize entre 10s e 55s.\n- subtitles: lista de legendas sincronizadas (start_sec, end_sec, speaker, text, highlight_words, style ['normal'|'zoeira'|'grito'|'chat']) com frases curtas e impactantes em PT-BR.\n- chat_zoom_moments: lista de momentos (start_sec, end_sec, chat_text, reason) onde vale dar zoom/destaque na caixa de chat por causa de alguma pérola escrita.\n- thumbnail_frame_sec: segundo exato do frame visual mais expressivo/caótico para a thumbnail.\n- copy: sugestões de título curto para thumbnail (máx 4 palavras), títulos por plataforma, legenda de post e hashtags.\n\nRetorne EXCLUSIVAMENTE um objeto JSON seguindo o response_schema.",
+      "response_schema": {
+        "type": "object",
+        "required": [
+          "status",
+          "confidence",
+          "reason",
+          "game",
+          "channel_id",
+          "humor_score",
+          "has_player_mic",
+          "has_chat_comedy",
+          "cut_start_sec",
+          "cut_end_sec",
+          "thumbnail_frame_sec",
+          "subtitles",
+          "chat_zoom_moments",
+          "copy"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "APROVADO",
+              "DESCARTADO_SEM_AUDIO",
+              "DESCARTADO_ATRASADO",
+              "DESCARTADO_CHEAT_REVIEW",
+              "DESCARTADO_SEM_QUERER"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "reason": {
+            "type": "string"
+          },
+          "game": {
+            "type": "string",
+            "enum": [
+              "valorant",
+              "lol",
+              "desconhecido"
+            ]
+          },
+          "channel_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "leao_do_frenetico",
+              "rei_do_aram",
+              null
+            ]
+          },
+          "humor_score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "has_player_mic": {
+            "type": "boolean"
+          },
+          "has_chat_comedy": {
+            "type": "boolean"
+          },
+          "cut_start_sec": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cut_end_sec": {
+            "type": "number",
+            "minimum": 0
+          },
+          "thumbnail_frame_sec": {
+            "type": "number",
+            "minimum": 0
+          },
+          "subtitles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "start_sec",
+                "end_sec",
+                "speaker",
+                "text",
+                "style"
+              ],
+              "properties": {
+                "start_sec": {
+                  "type": "number"
+                },
+                "end_sec": {
+                  "type": "number"
+                },
+                "speaker": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "highlight_words": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "style": {
+                  "type": "string",
+                  "enum": [
+                    "normal",
+                    "zoeira",
+                    "grito",
+                    "chat"
+                  ]
+                }
+              }
+            }
+          },
+          "chat_zoom_moments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "start_sec",
+                "end_sec",
+                "chat_text",
+                "reason"
+              ],
+              "properties": {
+                "start_sec": {
+                  "type": "number"
+                },
+                "end_sec": {
+                  "type": "number"
+                },
+                "chat_text": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "copy": {
+            "type": "object",
+            "required": [
+              "clip_slug",
+              "thumb_headline",
+              "hook",
+              "titles",
+              "post_caption",
+              "hashtags"
+            ],
+            "properties": {
+              "clip_slug": {
+                "type": "string",
+                "description": "Slug curto em snake_case sem acentos para nome de arquivo (ex: rage_no_frenetico)"
+              },
+              "thumb_headline": {
+                "type": "string",
+                "description": "Máximo 4 palavras em CAIXA ALTA para thumbnail"
+              },
+              "hook": {
+                "type": "string",
+                "description": "Gancho de 1 frase para retenção nos primeiros 3 segundos"
+              },
+              "titles": {
+                "type": "object",
+                "properties": {
+                  "tiktok": {
+                    "type": "string"
+                  },
+                  "instagram_reels": {
+                    "type": "string"
+                  },
+                  "youtube_shorts": {
+                    "type": "string"
+                  },
+                  "youtube_horizontal": {
+                    "type": "string"
+                  }
+                }
+              },
+              "post_caption": {
+                "type": "string"
+              },
+              "hashtags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "editing_script_refinement": {
+      "description": "Prompt opcional para refinar roteiro de edição (cortes, legendas estilo zoeira e zoom no chat) a partir de um clipe já aprovado.",
+      "system_instruction": "Você é um editor viral especializado em Shorts/Reels/TikTok de games no Brasil. Maximize retenção nos 3 primeiros segundos, use cortes secos (jump cuts) e destaque o humor do chat e do voice.",
+      "user_prompt_template": "Refine o roteiro de edição do clipe '{clip_name}' para o canal '{channel_name}' ({game_mode}).\nTom editorial: {editorial_tone}\nResumo inicial: {initial_summary}\nRetorne JSON com: hook_overlay_text, cut_segments (lista de {start_sec, end_sec}), subtitles, chat_zoom_moments e sfx_cues (sugestões de efeitos sonoros como vine_boom, record_scratch, laugh_track).",
+      "response_schema": {
+        "type": "object",
+        "required": [
+          "hook_overlay_text",
+          "cut_segments",
+          "subtitles",
+          "chat_zoom_moments",
+          "sfx_cues"
+        ],
+        "properties": {
+          "hook_overlay_text": {
+            "type": "string"
+          },
+          "cut_segments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start_sec": {
+                  "type": "number"
+                },
+                "end_sec": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "subtitles": {
+            "type": "array"
+          },
+          "chat_zoom_moments": {
+            "type": "array"
+          },
+          "sfx_cues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at_sec": {
+                  "type": "number"
+                },
+                "effect": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "copy_and_thumbnail_generator": {
+      "description": "Prompt dedicado para gerar variações A/B de títulos, descrições, hashtags e textos de thumbnail para clipes individuais ou compilados.",
+      "system_instruction": "Você é um Head de Growth e Copywriter para canais gamers brasileiros de humor. Crie títulos magnéticos sem clickbait mentiroso, respeitando a identidade de cada canal.",
+      "user_prompt_template": "Gere um pacote de copy e thumbnail para o canal '{channel_name}' ({tagline}).\nContexto do vídeo: {video_context}\nTipo: {video_type} (individual ou compilado)\nRegras da thumbnail: máximo {max_words} palavras, alto contraste, caixa alta.\nRetorne JSON com: thumb_headlines (3 opções), titles_by_platform (tiktok, instagram_reels, youtube_shorts, youtube_horizontal), post_caption, pinned_comment e hashtags.",
+      "response_schema": {
+        "type": "object",
+        "required": [
+          "thumb_headlines",
+          "titles_by_platform",
+          "post_caption",
+          "pinned_comment",
+          "hashtags"
+        ],
+        "properties": {
+          "thumb_headlines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "titles_by_platform": {
+            "type": "object",
+            "properties": {
+              "tiktok": {
+                "type": "string"
+              },
+              "instagram_reels": {
+                "type": "string"
+              },
+              "youtube_shorts": {
+                "type": "string"
+              },
+              "youtube_horizontal": {
+                "type": "string"
+              }
+            }
+          },
+          "post_caption": {
+            "type": "string"
+          },
+          "pinned_comment": {
+            "type": "string"
+          },
+          "hashtags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,366 @@
+{
+  "version": "1.0.0",
+  "studio_name": "Gaming Media Studio",
+  "language": "pt-BR",
+  "player_nicks": [
+    "lucas734",
+    "lucassimoni"
+  ],
+  "governance": {
+    "ask_required_categories": [
+      "POST_PUBLICACAO",
+      "CUSTO_FINANCEIRO",
+      "ACAO_CRITICA"
+    ],
+    "auto_publish_enabled": false,
+    "heartbeat_interval_minutes": 15,
+    "monthly_api_budget_usd": 25.0,
+    "alert_budget_threshold_pct": 80,
+    "max_daily_posts_per_channel": 3
+  },
+  "platforms": {
+    "tiktok": {
+      "id": "tiktok",
+      "display_name": "TikTok",
+      "aspect_ratio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps": 60,
+      "min_duration_sec": 7,
+      "max_duration_sec": 60,
+      "ideal_duration_sec": 28,
+      "video_codec": "libx264",
+      "audio_codec": "aac",
+      "audio_bitrate": "192k",
+      "crf": 20,
+      "output_subdir": "tiktok",
+      "layout_mode": "vertical_blur_with_chat_pop",
+      "supports_compilation": false,
+      "thumbnail_size": {
+        "width": 1080,
+        "height": 1920
+      }
+    },
+    "instagram_reels": {
+      "id": "instagram_reels",
+      "display_name": "Instagram Reels",
+      "aspect_ratio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps": 60,
+      "min_duration_sec": 7,
+      "max_duration_sec": 90,
+      "ideal_duration_sec": 30,
+      "video_codec": "libx264",
+      "audio_codec": "aac",
+      "audio_bitrate": "192k",
+      "crf": 20,
+      "output_subdir": "instagram_reels",
+      "layout_mode": "vertical_blur_with_chat_pop",
+      "supports_compilation": false,
+      "thumbnail_size": {
+        "width": 1080,
+        "height": 1920
+      }
+    },
+    "youtube_shorts": {
+      "id": "youtube_shorts",
+      "display_name": "YouTube Shorts",
+      "aspect_ratio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps": 60,
+      "min_duration_sec": 7,
+      "max_duration_sec": 59,
+      "ideal_duration_sec": 25,
+      "video_codec": "libx264",
+      "audio_codec": "aac",
+      "audio_bitrate": "192k",
+      "crf": 20,
+      "output_subdir": "youtube_shorts",
+      "layout_mode": "vertical_blur_with_chat_pop",
+      "supports_compilation": false,
+      "thumbnail_size": {
+        "width": 1080,
+        "height": 1920
+      }
+    },
+    "youtube_horizontal": {
+      "id": "youtube_horizontal",
+      "display_name": "YouTube Horizontal",
+      "aspect_ratio": "16:9",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "min_duration_sec": 15,
+      "max_duration_sec": 900,
+      "ideal_duration_sec": 480,
+      "video_codec": "libx264",
+      "audio_codec": "aac",
+      "audio_bitrate": "256k",
+      "crf": 18,
+      "output_subdir": "youtube_horizontal",
+      "layout_mode": "horizontal_clean_with_chat_zoom",
+      "supports_compilation": true,
+      "compilation_min_clips": 2,
+      "thumbnail_size": {
+        "width": 1280,
+        "height": 720
+      }
+    }
+  },
+  "channels": {
+    "leao_do_frenetico": {
+      "id": "leao_do_frenetico",
+      "name": "Leão do Frenético",
+      "handle": "@leaodofrenetico",
+      "game": "valorant",
+      "game_display": "Valorant",
+      "game_mode": "Frenético (Swiftplay)",
+      "tagline": "Tryhard no modo que ninguém leva a sério.",
+      "editorial_tone": "Zoeira ácida e bem-humorada de lobby brasileiro no Valorant Frenético. Ironiza quem dá rage, comemora clutch absurdo como se fosse final de Champions e amplifica as pérolas do chat/voice.",
+      "player_nicks": [
+        "lucas734",
+        "lucassimoni"
+      ],
+      "badge_text": "LEÃO DO FRENÉTICO",
+      "palette": {
+        "primary": "#FF4655",
+        "secondary": "#FFB800",
+        "accent": "#00F5D4",
+        "background": "#0F1923",
+        "surface": "#1B2838",
+        "text_primary": "#FFFFFF",
+        "text_stroke": "#0A0E14",
+        "badge_bg": "#FF4655",
+        "badge_text": "#FFFFFF",
+        "subtitle_text": "#FFFFFF",
+        "subtitle_highlight": "#FFB800",
+        "subtitle_outline": "#0A0E14"
+      },
+      "typography": {
+        "headline_font": "Anton",
+        "subtitle_font": "Montserrat ExtraBold",
+        "badge_font": "Bebas Neue",
+        "fallback_fonts": [
+          "Impact",
+          "Arial Black",
+          "Helvetica Bold",
+          "DejaVuSans-Bold"
+        ],
+        "subtitle_size_9_16": 64,
+        "subtitle_size_16_9": 52,
+        "outline_width": 4
+      },
+      "badge": {
+        "text": "LEÃO DO FRENÉTICO",
+        "icon_emoji": "🦁",
+        "position_9_16": "top_center",
+        "position_16_9": "top_left",
+        "border_color": "#FFB800",
+        "bg_color": "#FF4655",
+        "text_color": "#FFFFFF",
+        "opacity": 0.94
+      },
+      "chat_region_norm": {
+        "x": 0.01,
+        "y": 0.58,
+        "w": 0.34,
+        "h": 0.28
+      },
+      "file_naming": {
+        "clip_pattern": "{channel_id}_{platform}_{date}_{clip_slug}_{seq:03d}.mp4",
+        "compilation_pattern": "{channel_id}_compilado_{date}_{seq:03d}.mp4",
+        "metadata_pattern": "{stem}.json",
+        "thumbnail_pattern": "{stem}_thumb_{aspect}.png",
+        "date_format": "%Y%m%d"
+      },
+      "title_templates": [
+        "{hook} no FRENÉTICO 🦁💀",
+        "O cara deu RAGE no modo FRENÉTICO 😂 | {hook}",
+        "LEÃO DO FRENÉTICO atacou de novo: {hook}",
+        "POV: você caiu contra o Leão do Frenético ({hook})",
+        "Chat do Valorant Frenético não tem limite 💀 | {hook}"
+      ],
+      "compilation_title_templates": [
+        "COMPILADO LEÃO DO FRENÉTICO #{seq} — {hook} 🦁🔥",
+        "OS PIORES RAGES E MELHORES ZOEIRAS NO FRENÉTICO #{seq}"
+      ],
+      "hashtags": {
+        "tiktok": [
+          "#valorant",
+          "#valorantbr",
+          "#valorantclips",
+          "#leaodofrenetico",
+          "#frenetico",
+          "#valorantzoeira",
+          "#gamingbr",
+          "#fyp"
+        ],
+        "instagram_reels": [
+          "#valorant",
+          "#valorantbrasil",
+          "#valorantmemes",
+          "#leaodofrenetico",
+          "#clipsvalorant",
+          "#reelsgamer"
+        ],
+        "youtube_shorts": [
+          "#valorant",
+          "#valorantbr",
+          "#shorts",
+          "#leaodofrenetico",
+          "#valorantclips"
+        ],
+        "youtube_horizontal": [
+          "#valorant",
+          "#valorantbr",
+          "#frenetico",
+          "#leaodofrenetico",
+          "#valorantzoeira",
+          "#gameplay"
+        ]
+      },
+      "thumbnail_rules": {
+        "max_words": 4,
+        "uppercase_headline": true,
+        "border_thickness_px": 14,
+        "border_color": "#FF4655",
+        "headline_color": "#FFB800",
+        "headline_stroke_color": "#0A0E14",
+        "headline_stroke_width": 8,
+        "include_channel_badge": true,
+        "badge_position": "top_left",
+        "safe_margin_pct": 0.06,
+        "contrast_boost": 1.18,
+        "saturation_boost": 1.2
+      }
+    },
+    "rei_do_aram": {
+      "id": "rei_do_aram",
+      "name": "Rei do ARAM",
+      "handle": "@reidoaram",
+      "game": "lol",
+      "game_display": "League of Legends",
+      "game_mode": "ARAM (Howling Abyss)",
+      "tagline": "A coroa é no gelo, a zoeira é no all-chat.",
+      "editorial_tone": "Humor ácido e debochado da ponte do ARAM brasileiro. Zoa builds meme, flash na parede, pentakill roubado, gente tiltada em modo for-fun e provocações criativas no all-chat.",
+      "player_nicks": [
+        "lucas734",
+        "lucassimoni"
+      ],
+      "badge_text": "REI DO ARAM",
+      "palette": {
+        "primary": "#0AC8B9",
+        "secondary": "#C89B3C",
+        "accent": "#9B5DE5",
+        "background": "#091428",
+        "surface": "#112240",
+        "text_primary": "#F0E6D2",
+        "text_stroke": "#050A14",
+        "badge_bg": "#C89B3C",
+        "badge_text": "#091428",
+        "subtitle_text": "#F0E6D2",
+        "subtitle_highlight": "#0AC8B9",
+        "subtitle_outline": "#050A14"
+      },
+      "typography": {
+        "headline_font": "Anton",
+        "subtitle_font": "Montserrat ExtraBold",
+        "badge_font": "Cinzel Bold",
+        "fallback_fonts": [
+          "Impact",
+          "Arial Black",
+          "Helvetica Bold",
+          "DejaVuSans-Bold"
+        ],
+        "subtitle_size_9_16": 64,
+        "subtitle_size_16_9": 52,
+        "outline_width": 4
+      },
+      "badge": {
+        "text": "REI DO ARAM",
+        "icon_emoji": "👑",
+        "position_9_16": "top_center",
+        "position_16_9": "top_left",
+        "border_color": "#0AC8B9",
+        "bg_color": "#C89B3C",
+        "text_color": "#091428",
+        "opacity": 0.94
+      },
+      "chat_region_norm": {
+        "x": 0.01,
+        "y": 0.62,
+        "w": 0.36,
+        "h": 0.24
+      },
+      "file_naming": {
+        "clip_pattern": "{channel_id}_{platform}_{date}_{clip_slug}_{seq:03d}.mp4",
+        "compilation_pattern": "{channel_id}_compilado_{date}_{seq:03d}.mp4",
+        "metadata_pattern": "{stem}.json",
+        "thumbnail_pattern": "{stem}_thumb_{aspect}.png",
+        "date_format": "%Y%m%d"
+      },
+      "title_templates": [
+        "{hook} no ARAM 👑💀",
+        "O ALL-CHAT DO ARAM NÃO PERDOA 😂 | {hook}",
+        "REI DO ARAM fazendo escola: {hook}",
+        "POV: você tiltou no ARAM contra o Rei ({hook})",
+        "Build proibida + zoeira no chat 💀 | {hook}"
+      ],
+      "compilation_title_templates": [
+        "COMPILADO REI DO ARAM #{seq} — {hook} 👑❄️",
+        "MELHORES ZOEIRAS E ALL-CHAT DO ARAM #{seq}"
+      ],
+      "hashtags": {
+        "tiktok": [
+          "#leagueoflegends",
+          "#lolbr",
+          "#aram",
+          "#reidoaram",
+          "#lolclips",
+          "#lolzoeira",
+          "#gamingbr",
+          "#fyp"
+        ],
+        "instagram_reels": [
+          "#leagueoflegends",
+          "#lolbrasil",
+          "#aram",
+          "#reidoaram",
+          "#lolmemes",
+          "#reelsgamer"
+        ],
+        "youtube_shorts": [
+          "#leagueoflegends",
+          "#lolbr",
+          "#aram",
+          "#shorts",
+          "#reidoaram"
+        ],
+        "youtube_horizontal": [
+          "#leagueoflegends",
+          "#lolbr",
+          "#aram",
+          "#reidoaram",
+          "#lolzoeira",
+          "#gameplay"
+        ]
+      },
+      "thumbnail_rules": {
+        "max_words": 4,
+        "uppercase_headline": true,
+        "border_thickness_px": 14,
+        "border_color": "#C89B3C",
+        "headline_color": "#0AC8B9",
+        "headline_stroke_color": "#050A14",
+        "headline_stroke_width": 8,
+        "include_channel_badge": true,
+        "badge_position": "top_left",
+        "safe_margin_pct": 0.06,
+        "contrast_boost": 1.15,
+        "saturation_boost": 1.18
+      }
+    }
+  }
+}

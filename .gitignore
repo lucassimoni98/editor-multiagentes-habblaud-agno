@@ -1,0 +1,30 @@
+# Segredos e ambiente local
+.env
+.env.local
+.env.*.local
+
+# Clipes brutos e mídias pesadas (nunca versionar originais ou renders)
+data/raw_clips/
+output/
+
+# Bancos de dados locais, planilhas geradas e arquivos temporários
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.xlsx
+data/.*_tmp.xlsx
+data/drive_inventory.json
+data/drive_sync_index.json
+data/triagem.json
+
+# Python / venv / build / caches
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+build/
+dist/
+*.spec
+.pytest_cache/
+.DS_Store

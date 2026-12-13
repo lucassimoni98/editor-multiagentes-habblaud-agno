@@ -1,0 +1,40 @@
+services:
+  studio-daemon:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gaming-media-studio-daemon
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./output:/app/output
+      - ./config:/app/config
+    command: ["python", "run_studio.py", "--daemon", "--no-notify"]
+
+  agno-playground:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gaming-media-studio-agno
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "7777:7777"
+    volumes:
+      - ./data:/app/data
+      - ./output:/app/output
+      - ./config:/app/config
+    command:
+      [
+        "python",
+        "run_studio.py",
+        "--agno",
+        "--agno-playground",
+        "--agno-host",
+        "0.0.0.0",
+        "--agno-port",
+        "7777",
+      ]
