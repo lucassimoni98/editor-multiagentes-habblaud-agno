@@ -156,6 +156,21 @@
       transform: translateY(1px);
     }
 
+    .btn-run {
+      background: #1f4f3c;
+      border-color: #2ea06b;
+      color: #e6fff3;
+    }
+
+    .btn-run:hover:not(:disabled) {
+      background: #25614a;
+    }
+
+    .btn-run:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
     .btn-demo {
       background: #3a2d1b;
       border-color: #7c5826;
@@ -194,6 +209,41 @@
 
     .btn-preview:hover {
       background: #2f4568;
+    }
+
+    /* Barra discreta de progresso do Ciclo Heartbeat */
+    .cycle-bar {
+      display: none;
+      height: 26px;
+      flex-shrink: 0;
+      background: #182230;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 14px;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .cycle-bar.active {
+      display: flex;
+    }
+
+    .cycle-progress-track {
+      width: 170px;
+      height: 7px;
+      background: #0e131c;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .cycle-progress-fill {
+      height: 100%;
+      width: 10%;
+      background: var(--status-ok);
+      transition: width 0.3s ease;
     }
 
     /* Faixa Piscante de Alerta de ASKs */
@@ -737,11 +787,22 @@
     </div>
 
     <div class="top-actions">
+      <button class="btn btn-run" id="btnRunCycle" title="Executar 1 ciclo completo de análise, edição e governança">▶ Rodar Ciclo</button>
       <button class="btn btn-demo" id="btnDemoPost" title="Cria ASK de Post com vídeo real para teste">Simular ASK Post</button>
       <button class="btn btn-demo" id="btnDemoMoney" title="Cria ASK Financeiro para teste">Simular ASK $</button>
       <button class="btn" id="btnSound" title="Ativar/silenciar som 8-bit">Som: ON</button>
     </div>
   </header>
+
+  <!-- Indicador discreto de progresso do Ciclo -->
+  <div id="cycleBar" class="cycle-bar">
+    <strong style="color:#86efac;">Ciclo em andamento</strong>
+    <div class="cycle-progress-track">
+      <div id="cycleProgressFill" class="cycle-progress-fill"></div>
+    </div>
+    <span id="cycleProgressPct" style="font-weight:700;">0%</span>
+    <span id="cycleStepText" style="color:var(--text-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Iniciando...</span>
+  </div>
 
   <!-- Faixa Piscante de ASKs Pendentes -->
   <div id="askBanner" class="ask-banner" title="Clique para revisar os ASKs pendentes">
@@ -837,6 +898,7 @@
     let selectedAgentFilter = null;
     let soundEnabled = true;
     let previousPendingCount = 0;
+    let previousHeartbeatRunning = false;
     let lastRenderedAsksSig = "";
     let activeModalAskUid = null;
 
@@ -1569,6 +1631,35 @@
         `${aram.clipes_total || 0} clipes · ${aram.cortes_total || 0} cortes · ${aram.asks_pendentes || 0} ASKs`;
 
       document.getElementById("lastSyncText").textContent = new Date().toLocaleTimeString("pt-BR");
+
+      // Estado do ciclo de Heartbeat
+      const hbRunning = Boolean(studioState.heartbeat_running);
+      const hbPct = Math.max(0, Math.min(100, Number(studioState.heartbeat_progress || 0)));
+      const hbStep = studioState.heartbeat_step || "Executando pipeline do estúdio...";
+      const cycleBar = document.getElementById("cycleBar");
+      const btnRun = document.getElementById("btnRunCycle");
+
+      cycleBar.classList.toggle("active", hbRunning);
+      document.getElementById("cycleProgressFill").style.width = `${Math.max(5, hbPct)}%`;
+      document.getElementById("cycleProgressPct").textContent = `${hbPct}%`;
+      document.getElementById("cycleStepText").textContent = hbStep;
+
+      if (hbRunning) {
+        btnRun.disabled = true;
+        btnRun.textContent = `Rodando... ${hbPct}%`;
+      } else {
+        btnRun.disabled = false;
+        btnRun.textContent = "▶ Rodar Ciclo";
+      }
+
+      if (previousHeartbeatRunning && !hbRunning) {
+        if (studioState.heartbeat_last_error) {
+          showToast(`Ciclo finalizado com erro: ${studioState.heartbeat_last_error}`, true);
+        } else {
+          showToast("Ciclo do estúdio concluído!");
+        }
+      }
+      previousHeartbeatRunning = hbRunning;
     }
 
     function renderSidebar(force = false) {
@@ -1756,6 +1847,35 @@
       }
     }
 
+    async function triggerHeartbeatCycle() {
+      const btnRun = document.getElementById("btnRunCycle");
+      btnRun.disabled = true;
+      btnRun.textContent = "Iniciando...";
+      try {
+        const resp = await fetch("/api/heartbeat/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ max_downloads: 0 }),
+        });
+        const data = await resp.json();
+        if (resp.status === 409 || data.already_running) {
+          showToast("Já existe um ciclo em execução.", true);
+        } else if (!resp.ok || !data.ok) {
+          showToast(data.error || "Falha ao iniciar ciclo.", true);
+          btnRun.disabled = false;
+          btnRun.textContent = "▶ Rodar Ciclo";
+          return;
+        } else {
+          showToast("Ciclo do estúdio iniciado!");
+        }
+        await fetchState();
+      } catch (_) {
+        showToast("Erro ao acionar ciclo do estúdio.", true);
+        btnRun.disabled = false;
+        btnRun.textContent = "▶ Rodar Ciclo";
+      }
+    }
+
     async function triggerDemoAsk(categoria) {
       try {
         const resp = await fetch("/api/asks/demo", {
@@ -1804,6 +1924,7 @@
       renderSidebar(true);
     });
 
+    document.getElementById("btnRunCycle").addEventListener("click", triggerHeartbeatCycle);
     document.getElementById("btnDemoPost").addEventListener("click", () => triggerDemoAsk("POST_PUBLICACAO"));
     document.getElementById("btnDemoMoney").addEventListener("click", () => triggerDemoAsk("CUSTO_FINANCEIRO"));
 

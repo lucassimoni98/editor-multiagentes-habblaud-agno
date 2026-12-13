@@ -158,11 +158,12 @@ cp .env.example .env
 
 O script `./init_studio.sh` executa automaticamente:
 1. Cria/ativa `.venv` e instala `requirements.txt` (com cache inteligente por SHA-256).
-2. Abre o mapa interativo **Archify** (`docs/archify_overview.html`) no navegador.
+2. Abre o diagrama interativo **Archify System Design** (`docs/archify_overview.html`) no navegador.
 3. Executa 1 ciclo inicial rápido do Heartbeat (`--run-once --max-downloads 0`) usando os clipes locais em `data/raw_clips/`.
-4. Sobe o **Escritório Virtual Pixel-Art Habblaud** em `http://127.0.0.1:4747`.
-5. Sobe o **Agno Playground / AgentOS** em `http://127.0.0.1:7777`.
-6. Abre a **Central Desktop em CustomTkinter** (tema cinza claro) com controle do Heartbeat e ASKs piscantes.
+4. Sobe o **Agno Playground / AgentOS** em background (`http://127.0.0.1:7777`).
+5. Sobe e abre no navegador a **Central Única Habblaud 8-bit** (`http://127.0.0.1:4747`) com botão **▶ Rodar Ciclo**, player de vídeo embutido e **ASKs piscantes** (pressione `Ctrl+C` no terminal para encerrar tudo).
+
+> Opcionalmente, a interface desktop em CustomTkinter continua disponível de forma independente via `python run_studio.py --ui`.
 
 ---
 
@@ -170,9 +171,9 @@ O script `./init_studio.sh` executa automaticamente:
 
 | Comando | Descrição |
 | --- | --- |
-| `python run_studio.py --all` | Orquestra Archify + ciclo inicial + Habblaud (`:4747`) + Agno Playground (`:7777`) + Central Desktop |
-| `python run_studio.py --habblaud` | Sobe apenas o Escritório Virtual Pixel-Art **Habblaud** (`http://127.0.0.1:4747`) |
-| `python run_studio.py --ui` | Abre a Central Desktop em **CustomTkinter** (tema cinza claro, barra de progresso e ASKs piscantes) |
+| `python run_studio.py --all` | Orquestra Archify + ciclo inicial + Agno Playground (`:7777`) + Central Única **Habblaud** (`:4747`) |
+| `python run_studio.py --habblaud` | Sobe apenas a Central Única **Habblaud** (`http://127.0.0.1:4747`) com 5 agentes, player de vídeo e `▶ Rodar Ciclo` |
+| `python run_studio.py --ui` | *(Opcional)* Abre a Central Desktop em **CustomTkinter** (tema cinza claro, barra de progresso e ASKs piscantes) |
 | `python run_studio.py --run-once` | Executa 1 ciclo completo do pipeline (Drive -> Triagem -> Edição -> Thumbs -> ASKs -> Excel) |
 | `python run_studio.py --run-once --max-downloads 0` | Executa 1 ciclo rápido usando apenas os clipes já presentes em `data/raw_clips/` |
 | `python run_studio.py --daemon` | Roda o daemon contínuo de Heartbeat no terminal (`--interval-minutes N`) |

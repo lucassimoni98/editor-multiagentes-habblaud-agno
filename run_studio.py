@@ -102,8 +102,8 @@ def construir_parser() -> argparse.ArgumentParser:
         "--all",
         action="store_true",
         help=(
-            "Modo completo em 1 comando: abre Archify + Habblaud no navegador, roda 1 ciclo inicial "
-            "(local/rápido), sobe Agno Playground em background e abre a Central Desktop."
+            "Modo completo em 1 comando: abre Archify + Habblaud (Central Única) no navegador, "
+            "roda 1 ciclo inicial rápido e sobe Agno Playground em background."
         ),
     )
 
@@ -230,19 +230,19 @@ def _executar_modo_completo(
     db: StudioLoggerDB,
     orchestrator: HeartbeatOrchestrator,
 ) -> int:
-    """Orquestra Archify + ciclo inicial rápido + Agno Playground + Central Desktop."""
+    """Orquestra Archify + ciclo inicial rápido + Agno Playground + Habblaud (Central Única)."""
     raiz = resolver_raiz_projeto()
 
-    # 1. Abre o mapa visual Archify no navegador
+    # 1. Abre o diagrama Archify System Design no navegador
     archify_html = raiz / "docs" / "archify_overview.html"
     if not args.no_browser and archify_html.is_file():
-        print(f"[1/4] Abrindo Archify no navegador: {archify_html}")
+        print(f"[1/4] Abrindo Archify System Design no navegador: {archify_html}")
         try:
             webbrowser.open(archify_html.as_uri())
         except Exception as exc:
             print(f"      Aviso: não foi possível abrir o navegador automaticamente ({exc}).")
     else:
-        print("[1/4] Archify disponível em: docs/archify_overview.html")
+        print("[1/4] Archify System Design disponível em: docs/archify_overview.html")
 
     # 2. Executa 1 ciclo inicial rápido (por padrão max_downloads=0 para usar data/raw_clips/)
     max_dl_original = orchestrator.config.max_downloads
@@ -257,26 +257,9 @@ def _executar_modo_completo(
     finally:
         orchestrator.config.max_downloads = max_dl_original
 
-    # 3. Sobe Escritório Virtual Pixel-Art Habblaud em background
-    habblaud_srv = None
-    try:
-        habblaud_srv = start_habblaud_server(
-            host=args.habblaud_host,
-            port=args.habblaud_port,
-            logger_db=db,
-            background=True,
-        )
-        print(f"[3/5] Escritório Virtual Habblaud ativo em: {habblaud_srv.url}")
-        if not args.no_browser:
-            try:
-                webbrowser.open(habblaud_srv.url)
-            except Exception as exc:
-                print(f"      Aviso: não foi possível abrir o Habblaud no navegador ({exc}).")
-    except Exception as exc:
-        print(f"[3/5] Aviso: falha ao iniciar Habblaud ({exc}).")
-
-    # 4. Sobe Agno Playground em background (se disponível)
+    # 3. Sobe Agno Playground em background (se disponível)
     playground_proc: Optional[subprocess.Popen[bytes]] = None
+    agno_url = "indisponível"
     if AGNO_AVAILABLE:
         cmd = [
             sys.executable,
@@ -288,35 +271,51 @@ def _executar_modo_completo(
             "--agno-port",
             str(args.agno_port),
         ]
-        print(
-            f"[4/5] Subindo Agno Playground em background: "
-            f"http://{args.agno_host}:{args.agno_port}"
-        )
+        agno_url = f"http://{args.agno_host}:{args.agno_port}"
+        print(f"[3/4] Subindo Agno Playground em background: {agno_url}")
         try:
             playground_proc = subprocess.Popen(cmd)
         except Exception as exc:
+            agno_url = "indisponível"
             print(f"      Aviso: falha ao iniciar Agno Playground ({exc}).")
     else:
         print(
-            "[4/5] Agno Playground ignorado (pacote 'agno' não instalado neste Python; "
+            "[3/4] Agno Playground ignorado (pacote 'agno' não instalado neste Python; "
             "instale com: pip install -r requirements.txt)."
         )
 
-    # 5. Abre a Central Desktop (CustomTkinter)
+    # 4. Sobe Habblaud em foreground como Central Única (Ctrl+C encerra tudo)
+    habblaud_url = f"http://{args.habblaud_host}:{args.habblaud_port}"
+    print("")
+    print("=" * 72)
+    print("  Gaming Media Studio ATIVO — Pressione Ctrl+C para encerrar tudo")
+    print("-" * 72)
+    print(f"  Central Habblaud 8-bit : {habblaud_url}")
+    print(f"  Agno Playground        : {agno_url}")
+    print("  Archify System Design  : docs/archify_overview.html")
+    print("  (Opcional) Desktop UI  : python run_studio.py --ui")
+    print("=" * 72)
+    print("")
+
+    if not args.no_browser and args.habblaud_host in ("127.0.0.1", "localhost"):
+        try:
+            webbrowser.open(habblaud_url)
+        except Exception as exc:
+            print(f"Aviso: não foi possível abrir o Habblaud no navegador ({exc}).")
+
     try:
-        if not CTK_DISPONIVEL:
-            print(
-                "[5/5] Central Desktop indisponível ('customtkinter' não instalado). "
-                "Instale com: pip install -r requirements.txt"
-            )
-            return 1
-        print("[5/5] Abrindo Gaming Media Studio - Central do Orquestrador (CustomTkinter)...")
-        iniciar_app(db=db, orchestrator=orchestrator)
+        print(f"[4/4] Iniciando Central Única Habblaud em {habblaud_url}...")
+        start_habblaud_server(
+            host=args.habblaud_host,
+            port=args.habblaud_port,
+            logger_db=db,
+            background=False,
+        )
+        return 0
+    except KeyboardInterrupt:
+        print("\nEncerrando Gaming Media Studio com segurança...")
         return 0
     finally:
-        if habblaud_srv is not None:
-            print("Encerrando Escritório Virtual Habblaud...")
-            habblaud_srv.stop()
         if playground_proc is not None and playground_proc.poll() is None:
             print("Encerrando Agno Playground em background...")
             playground_proc.terminate()

@@ -24,9 +24,10 @@ from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from src.orchestrator.approvals import ApprovalManager, CATEGORIAS_ASK, carregar_config_canais
+from src.orchestrator.heartbeat import HeartbeatConfig, HeartbeatOrchestrator
 from src.storage.logger_db import StudioLoggerDB, agora_iso, resolver_raiz_projeto
 
 DEFAULT_HOST = "127.0.0.1"
@@ -513,6 +514,7 @@ def build_office_state(
     logger_db: StudioLoggerDB,
     approval_manager: ApprovalManager,
     raiz_projeto: Optional[Path] = None,
+    heartbeat_status: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Monta o snapshot completo em tempo real do Escritório Virtual Habblaud."""
     raiz = (raiz_projeto or resolver_raiz_projeto()).resolve()
@@ -591,6 +593,19 @@ def build_office_state(
         orcamento_mensal_usd=orcamento_mensal_usd,
     )
 
+    hb_status = heartbeat_status or {}
+    hb_running = bool(hb_status.get("heartbeat_running", False))
+    hb_progress = int(hb_status.get("heartbeat_progress", 0) or 0)
+    hb_step = str(hb_status.get("heartbeat_step", "") or "")
+    hb_error = str(hb_status.get("heartbeat_last_error", "") or "")
+
+    if hb_running:
+        for ag in agentes:
+            if not ag["blinking"]:
+                ag["status"] = "WORKING"
+                if hb_step:
+                    ag["speech"] = hb_step
+
     contagem_categorias = {cat: 0 for cat in CATEGORIAS_ASK}
     for ask in asks_pendentes:
         cat = str(ask.get("categoria") or "ACAO_CRITICA")
@@ -599,6 +614,10 @@ def build_office_state(
     return {
         "server_time": agora_iso(),
         "studio_name": config_canais.get("studio_name") or "Gaming Media Studio",
+        "heartbeat_running": hb_running,
+        "heartbeat_progress": hb_progress,
+        "heartbeat_step": hb_step,
+        "heartbeat_last_error": hb_error,
         "budget": {
             "spent_usd": custo_total_usd,
             "monthly_limit_usd": orcamento_mensal_usd,
@@ -637,6 +656,7 @@ class _HabblaudHTTPServer(ThreadingHTTPServer):
         approval_manager: ApprovalManager,
         html_path: Path,
         project_root: Optional[Path] = None,
+        heartbeat_runner: Optional[Callable[[Callable[[float, str], None]], Dict[str, Any]]] = None,
     ) -> None:
         self.logger_db = logger_db
         self.approval_manager = approval_manager
@@ -644,8 +664,75 @@ class _HabblaudHTTPServer(ThreadingHTTPServer):
         self.project_root = (project_root or resolver_raiz_projeto()).resolve()
         self.allowed_media_roots = _obter_raizes_midia_permitidas(self.project_root)
         self.write_lock = threading.Lock()
+        self.heartbeat_lock = threading.Lock()
+        self.heartbeat_running = False
+        self.heartbeat_progress = 0
+        self.heartbeat_step = ""
+        self.heartbeat_last_error = ""
+        self.heartbeat_runner = heartbeat_runner
         self.demo_counter = 0
         super().__init__(server_address, _HabblaudRequestHandler)
+
+    def get_heartbeat_status_snapshot(self) -> Dict[str, Any]:
+        with self.heartbeat_lock:
+            return {
+                "heartbeat_running": self.heartbeat_running,
+                "heartbeat_progress": self.heartbeat_progress,
+                "heartbeat_step": self.heartbeat_step,
+                "heartbeat_last_error": self.heartbeat_last_error,
+            }
+
+    def trigger_heartbeat_cycle(self, max_downloads: int = 0) -> Tuple[bool, Dict[str, Any]]:
+        """Dispara 1 ciclo do HeartbeatOrchestrator em thread separada sem concorrência."""
+        with self.heartbeat_lock:
+            if self.heartbeat_running:
+                return False, {
+                    "heartbeat_running": True,
+                    "heartbeat_progress": self.heartbeat_progress,
+                    "heartbeat_step": self.heartbeat_step,
+                    "heartbeat_last_error": self.heartbeat_last_error,
+                }
+            self.heartbeat_running = True
+            self.heartbeat_progress = 5
+            self.heartbeat_step = "Iniciando ciclo do estúdio..."
+            self.heartbeat_last_error = ""
+
+        def _on_progress(frac: float, step: str) -> None:
+            pct = max(0, min(100, int(round(float(frac) * 100))))
+            with self.heartbeat_lock:
+                self.heartbeat_progress = pct
+                self.heartbeat_step = str(step or "")
+
+        def _worker() -> None:
+            try:
+                if self.heartbeat_runner is not None:
+                    self.heartbeat_runner(_on_progress)
+                else:
+                    orch = HeartbeatOrchestrator(
+                        db=self.logger_db,
+                        approval_manager=self.approval_manager,
+                        config=HeartbeatConfig(max_downloads=max_downloads),
+                    )
+                    orch.executar_ciclo(on_progress=_on_progress)
+                with self.heartbeat_lock:
+                    self.heartbeat_progress = 100
+                    if not self.heartbeat_step:
+                        self.heartbeat_step = "Ciclo concluído."
+            except Exception as exc:
+                with self.heartbeat_lock:
+                    self.heartbeat_last_error = str(exc)
+                    self.heartbeat_step = f"Erro no ciclo: {exc}"
+            finally:
+                with self.heartbeat_lock:
+                    self.heartbeat_running = False
+
+        threading.Thread(
+            target=_worker,
+            name="habblaud-heartbeat-once",
+            daemon=True,
+        ).start()
+
+        return True, self.get_heartbeat_status_snapshot()
 
 
 class _HabblaudRequestHandler(BaseHTTPRequestHandler):
@@ -813,6 +900,7 @@ class _HabblaudRequestHandler(BaseHTTPRequestHandler):
                     logger_db=self.server.logger_db,
                     approval_manager=self.server.approval_manager,
                     raiz_projeto=self.server.project_root,
+                    heartbeat_status=self.server.get_heartbeat_status_snapshot(),
                 )
                 self._send_json(estado)
             except Exception as exc:
@@ -839,6 +927,11 @@ class _HabblaudRequestHandler(BaseHTTPRequestHandler):
         caminho = urllib.parse.urlparse(self.path).path
         partes = [p for p in caminho.strip("/").split("/") if p]
 
+        # POST /api/heartbeat/run
+        if partes == ["api", "heartbeat", "run"]:
+            self._handle_heartbeat_run()
+            return
+
         # POST /api/asks/demo
         if partes == ["api", "asks", "demo"]:
             self._handle_demo_ask()
@@ -855,6 +948,34 @@ class _HabblaudRequestHandler(BaseHTTPRequestHandler):
         self._send_json(
             {"ok": False, "error": f"Rota POST não encontrada: {caminho}"},
             status=HTTPStatus.NOT_FOUND,
+        )
+
+    def _handle_heartbeat_run(self) -> None:
+        body = self._read_json_body()
+        raw_max = body.get("max_downloads", 0)
+        try:
+            max_downloads = int(raw_max) if raw_max is not None else 0
+        except (TypeError, ValueError):
+            max_downloads = 0
+
+        started, status_snap = self.server.trigger_heartbeat_cycle(
+            max_downloads=max_downloads
+        )
+        if not started:
+            self._send_json(
+                {
+                    "ok": False,
+                    "already_running": True,
+                    "error": "Já existe um ciclo de Heartbeat em execução.",
+                    **status_snap,
+                },
+                status=HTTPStatus.CONFLICT,
+            )
+            return
+
+        self._send_json(
+            {"ok": True, "started": True, **status_snap},
+            status=HTTPStatus.ACCEPTED,
         )
 
     def _handle_demo_ask(self) -> None:
@@ -904,6 +1025,7 @@ class _HabblaudRequestHandler(BaseHTTPRequestHandler):
                 logger_db=self.server.logger_db,
                 approval_manager=self.server.approval_manager,
                 raiz_projeto=self.server.project_root,
+                heartbeat_status=self.server.get_heartbeat_status_snapshot(),
             )
 
         self._send_json(
@@ -950,6 +1072,7 @@ class _HabblaudRequestHandler(BaseHTTPRequestHandler):
                 logger_db=self.server.logger_db,
                 approval_manager=self.server.approval_manager,
                 raiz_projeto=self.server.project_root,
+                heartbeat_status=self.server.get_heartbeat_status_snapshot(),
             )
 
         self._send_json({"ok": True, "ask": ask_atualizado, "state": estado})
@@ -964,6 +1087,7 @@ class HabblaudOfficeServer:
         port: int = DEFAULT_PORT,
         logger_db: Optional[StudioLoggerDB] = None,
         project_root: Optional[Path] = None,
+        heartbeat_runner: Optional[Callable[[Callable[[float, str], None]], Dict[str, Any]]] = None,
     ) -> None:
         self.host = host
         self.port = int(port)
@@ -971,6 +1095,7 @@ class HabblaudOfficeServer:
         self.approval_manager = ApprovalManager(db=self.logger_db)
         self.html_path = _resolver_caminho_html()
         self.project_root = (project_root or resolver_raiz_projeto()).resolve()
+        self.heartbeat_runner = heartbeat_runner
         self._httpd: Optional[_HabblaudHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
 
@@ -988,6 +1113,7 @@ class HabblaudOfficeServer:
             approval_manager=self.approval_manager,
             html_path=self.html_path,
             project_root=self.project_root,
+            heartbeat_runner=self.heartbeat_runner,
         )
         self.port = int(self._httpd.server_address[1])
 
