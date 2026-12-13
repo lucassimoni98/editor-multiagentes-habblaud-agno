@@ -236,6 +236,32 @@ class TestConfiguracoesEContratos(unittest.TestCase):
         gitignore_txt = gitignore.read_text(encoding="utf-8")
         self.assertIn(".env", gitignore_txt)
         self.assertIn("raw_clips", gitignore_txt)
+        self.assertIn(".venv", gitignore_txt)
+
+        # Artefatos de inicialização, Docker e documentação
+        init_sh = PROJECT_ROOT / "init_studio.sh"
+        self.assertTrue(init_sh.exists(), "init_studio.sh deve existir")
+        proc_sh = subprocess.run(["bash", "-n", str(init_sh)], capture_output=True, text=True, check=False)
+        self.assertEqual(proc_sh.returncode, 0, f"Erro de sintaxe em init_studio.sh: {proc_sh.stderr}")
+
+        dockerfile = PROJECT_ROOT / "Dockerfile"
+        self.assertTrue(dockerfile.exists(), "Dockerfile deve existir")
+        dockerfile_txt = dockerfile.read_text(encoding="utf-8")
+        self.assertIn("ffmpeg", dockerfile_txt)
+        self.assertNotIn("COPY .env", dockerfile_txt)
+
+        dockerignore = PROJECT_ROOT / ".dockerignore"
+        self.assertTrue(dockerignore.exists(), ".dockerignore deve existir")
+        self.assertIn(".env", dockerignore.read_text(encoding="utf-8"))
+
+        compose = PROJECT_ROOT / "docker-compose.yml"
+        self.assertTrue(compose.exists(), "docker-compose.yml deve existir")
+        compose_txt = compose.read_text(encoding="utf-8")
+        self.assertIn("studio-daemon", compose_txt)
+        self.assertIn("agno-playground", compose_txt)
+        self.assertIn("7777:7777", compose_txt)
+
+        self.assertTrue((PROJECT_ROOT / "README.md").exists(), "README.md deve existir")
 
 
 class TestStorageSQLiteEExcel(unittest.TestCase):
@@ -834,6 +860,13 @@ class TestImportacaoSintaxeECLI(unittest.TestCase):
                 ]
             )
             self.assertEqual(rc_agno, 0)
+
+            # Verifica novas flags --all, --max-downloads e --no-browser no parser
+            parser = run_studio.construir_parser()
+            parsed = parser.parse_args(["--all", "--max-downloads", "0", "--no-browser"])
+            self.assertTrue(parsed.all)
+            self.assertEqual(parsed.max_downloads, 0)
+            self.assertTrue(parsed.no_browser)
 
 
 class TestAgnoMultiagente(unittest.TestCase):
