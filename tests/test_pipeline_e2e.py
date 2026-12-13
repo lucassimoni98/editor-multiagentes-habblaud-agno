@@ -1086,6 +1086,30 @@ class TestHabblaudOffice(unittest.TestCase):
                     rej_res = json.loads(resp.read().decode("utf-8"))
                     self.assertEqual(rej_res["ask"]["status"], "REJEITADO")
 
+                # 7. Segurança de mídia: path traversal (.env / /etc/passwd) DEVE retornar 403
+                import urllib.error
+                import urllib.parse
+
+                for proibido in (".env", "../../../../etc/passwd"):
+                    url_sec = f"{base_url}/api/media/video?path={urllib.parse.quote(proibido)}"
+                    with self.assertRaises(urllib.error.HTTPError) as ctx_err:
+                        urllib.request.urlopen(url_sec, timeout=5)
+                    self.assertEqual(ctx_err.exception.code, 403)
+
+                # 8. Streaming HTTP Range (206 Partial Content) se houver clipe real em data/raw_clips/
+                raw_clips = sorted((PROJECT_ROOT / "data" / "raw_clips").glob("*.mp4"))
+                if raw_clips:
+                    rel_vid = str(raw_clips[0].relative_to(PROJECT_ROOT))
+                    url_vid = f"{base_url}/api/media/video?path={urllib.parse.quote(rel_vid)}"
+                    req_range = urllib.request.Request(
+                        url_vid,
+                        headers={"Range": "bytes=0-1023"},
+                    )
+                    with urllib.request.urlopen(req_range, timeout=5) as resp:
+                        self.assertEqual(resp.status, 206)
+                        self.assertEqual(resp.headers.get("Accept-Ranges"), "bytes")
+                        self.assertEqual(len(resp.read()), 1024)
+
                 self.assertTrue((tmp_path / "hab_logs.xlsx").exists())
             finally:
                 srv.stop()
