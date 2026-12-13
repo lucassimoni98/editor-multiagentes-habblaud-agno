@@ -260,6 +260,8 @@ class TestConfiguracoesEContratos(unittest.TestCase):
         self.assertIn("studio-daemon", compose_txt)
         self.assertIn("agno-playground", compose_txt)
         self.assertIn("7777:7777", compose_txt)
+        self.assertIn("habblaud-office", compose_txt)
+        self.assertIn("4747:4747", compose_txt)
 
         self.assertTrue((PROJECT_ROOT / "README.md").exists(), "README.md deve existir")
 
@@ -820,11 +822,14 @@ class TestImportacaoSintaxeECLI(unittest.TestCase):
             "src.approval_ui.app",
             "run_studio",
         ]
-        # Inclui módulos Agno se já criados
+        # Inclui módulos Agno e Habblaud se já criados
         if (PROJECT_ROOT / "src" / "agents" / "tools.py").exists():
             modulos.append("src.agents.tools")
         if (PROJECT_ROOT / "src" / "agents" / "studio_team.py").exists():
             modulos.append("src.agents.studio_team")
+        if (PROJECT_ROOT / "src" / "habblaud_office" / "server.py").exists():
+            modulos.append("src.habblaud_office")
+            modulos.append("src.habblaud_office.server")
 
         for mod_nome in modulos:
             mod = importlib.import_module(mod_nome)
@@ -861,12 +866,19 @@ class TestImportacaoSintaxeECLI(unittest.TestCase):
             )
             self.assertEqual(rc_agno, 0)
 
-            # Verifica novas flags --all, --max-downloads e --no-browser no parser
+            # Verifica novas flags --all, --max-downloads, --no-browser e --habblaud no parser
             parser = run_studio.construir_parser()
             parsed = parser.parse_args(["--all", "--max-downloads", "0", "--no-browser"])
             self.assertTrue(parsed.all)
             self.assertEqual(parsed.max_downloads, 0)
             self.assertTrue(parsed.no_browser)
+
+            parsed_hab = parser.parse_args(
+                ["--habblaud", "--habblaud-host", "127.0.0.1", "--habblaud-port", "4747"]
+            )
+            self.assertTrue(parsed_hab.habblaud)
+            self.assertEqual(parsed_hab.habblaud_host, "127.0.0.1")
+            self.assertEqual(parsed_hab.habblaud_port, 4747)
 
 
 class TestAgnoMultiagente(unittest.TestCase):
@@ -947,6 +959,107 @@ class TestAgnoMultiagente(unittest.TestCase):
                 self.assertEqual(pendentes["total_pendentes"], 1)
             finally:
                 configurar_contexto_tools(None)
+
+
+class TestHabblaudOffice(unittest.TestCase):
+    """Valida o Escritório Virtual Pixel-Art Habblaud (`src/habblaud_office/server.py`)."""
+
+    def test_servidor_http_api_state_demo_approve_e_reject(self) -> None:
+        import socket
+        import urllib.request
+
+        from src.habblaud_office import start_habblaud_server
+        from src.storage.logger_db import StudioLoggerDB
+
+        # Encontra porta livre local efêmera
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(("127.0.0.1", 0))
+            porta_livre = s.getsockname()[1]
+
+        with tempfile.TemporaryDirectory(prefix="gms_habblaud_test_") as tmp:
+            tmp_path = Path(tmp)
+            db = StudioLoggerDB(
+                db_path=tmp_path / "hab_logs.db",
+                excel_path=tmp_path / "hab_logs.xlsx",
+                auto_export=True,
+            )
+            srv = start_habblaud_server(
+                host="127.0.0.1",
+                port=porta_livre,
+                logger_db=db,
+                background=True,
+            )
+            try:
+                base_url = srv.url
+
+                # 1. GET / -> HTML pixel-art com canvas
+                with urllib.request.urlopen(f"{base_url}/", timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    html = resp.read().decode("utf-8")
+                    self.assertIn("<canvas", html.lower())
+
+                # 2. GET /api/health
+                with urllib.request.urlopen(f"{base_url}/api/health", timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    health = json.loads(resp.read().decode("utf-8"))
+                    self.assertTrue(health.get("ok"))
+
+                # 3. GET /api/state inicial
+                with urllib.request.urlopen(f"{base_url}/api/state", timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    state = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(len(state.get("agents", [])), 5)
+
+                # 4. POST /api/asks/demo -> cria ASK pendente piscando
+                req_demo = urllib.request.Request(
+                    f"{base_url}/api/asks/demo",
+                    data=json.dumps({"categoria": "POST_PUBLICACAO"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_demo, timeout=5) as resp:
+                    self.assertIn(resp.status, (200, 201))
+                    demo_res = json.loads(resp.read().decode("utf-8"))
+                    ask_uid_1 = demo_res["ask"]["ask_uid"]
+                    self.assertEqual(demo_res["ask"]["status"], "PENDENTE")
+
+                # 5. POST /api/asks/<uid>/approve -> aprova no SQLite + Excel
+                req_approve = urllib.request.Request(
+                    f"{base_url}/api/asks/{ask_uid_1}/approve",
+                    data=json.dumps({"observacao": "Aprovado no E2E"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_approve, timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    app_res = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(app_res["ask"]["status"], "APROVADO")
+
+                # 6. POST /api/asks/demo (financeiro) + reject -> rejeita no SQLite
+                req_demo_fin = urllib.request.Request(
+                    f"{base_url}/api/asks/demo",
+                    data=json.dumps({"categoria": "CUSTO_FINANCEIRO"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_demo_fin, timeout=5) as resp:
+                    demo_fin = json.loads(resp.read().decode("utf-8"))
+                    ask_uid_2 = demo_fin["ask"]["ask_uid"]
+
+                req_reject = urllib.request.Request(
+                    f"{base_url}/api/asks/{ask_uid_2}/reject",
+                    data=json.dumps({"observacao": "Rejeitado no E2E"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_reject, timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    rej_res = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(rej_res["ask"]["status"], "REJEITADO")
+
+                self.assertTrue((tmp_path / "hab_logs.xlsx").exists())
+            finally:
+                srv.stop()
 
 
 if __name__ == "__main__":
