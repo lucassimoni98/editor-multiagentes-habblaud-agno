@@ -5,7 +5,11 @@ Identidade visual:
 - Botões de ação positiva em verde claro (identidade visual solicitada).
 - Banner e indicadores de ASKS PISCANTES (vermelho/âmbar) sempre que houver
   aprovações pendentes (publicações, custos financeiros ou ações críticas).
+- Botão "Assistir Vídeo" nos cards de ASK (abre o MP4 no player nativo do SO).
 - Notificação nativa opcional do macOS via ``osascript``.
+- Compatibilidade automática no macOS com Apple Tk 8.5 (evita tela preta do
+  CTkCanvas no Tk 8.5.9 depreciado da Apple, usando fallback nativo limpo em
+  tema cinza claro enquanto Tk 8.6+ usa CustomTkinter completo).
 - Compatível com empacotamento ``pyinstaller`` (uso exclusivo de ``resolver_raiz_projeto``).
 """
 
@@ -15,8 +19,11 @@ import os
 import subprocess
 import sys
 import threading
+import tkinter as tk
 from pathlib import Path
+from tkinter import ttk
 from typing import Any, Dict, List, Optional
+import webbrowser
 
 from src.orchestrator.approvals import ApprovalManager
 from src.orchestrator.heartbeat import (
@@ -34,6 +41,10 @@ except ImportError:  # pragma: no cover - permite importação headless sem GUI 
     ctk = None  # type: ignore[assignment]
     CTK_DISPONIVEL = False
 
+TK_VERSION: float = float(getattr(tk, "TkVersion", 8.6))
+MACOS_TK85_COMPAT: bool = sys.platform == "darwin" and TK_VERSION < 8.6
+USAR_CTK_NATIVO: bool = CTK_DISPONIVEL and not MACOS_TK85_COMPAT
+
 
 # Paleta do aplicativo (tema cinza claro + verde claro de destaque + alertas piscantes)
 COR_FUNDO = "#ECEEF2"
@@ -43,6 +54,8 @@ COR_TEXTO = "#1F2937"
 COR_TEXTO_SEC = "#5B6472"
 COR_VERDE_PRINCIPAL = "#34C759"
 COR_VERDE_HOVER = "#28A745"
+COR_AZUL_VIDEO = "#2563EB"
+COR_AZUL_VIDEO_HOVER = "#1D4ED8"
 COR_CINZA_BOTAO = "#E2E6EE"
 COR_CINZA_BOTAO_HOVER = "#CFD6E2"
 COR_VERMELHO_BOTAO = "#E11D48"
@@ -83,11 +96,30 @@ def abrir_pasta_sistema(caminho: str) -> bool:
         return False
 
 
+def abrir_video_sistema(caminho: str) -> bool:
+    """Abre o arquivo de vídeo (MP4/MOV) no player padrão do sistema operacional."""
+    if not caminho:
+        return False
+    alvo = Path(caminho)
+    if not alvo.is_file():
+        return False
+    try:
+        if sys.platform == "darwin":
+            subprocess.Popen(["open", str(alvo)])
+        elif sys.platform == "win32":
+            os.startfile(str(alvo))  # type: ignore[attr-defined]
+        else:
+            subprocess.Popen(["xdg-open", str(alvo)])
+        return True
+    except Exception:
+        return False
+
+
 _BaseWindow = ctk.CTk if CTK_DISPONIVEL else object
 
 
 class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
-    """Janela principal da Central do Orquestrador e Aprovações (ASKs Piscantes)."""
+    """Janela principal CustomTkinter (Tk 8.6+ / Windows / Linux / macOS Homebrew)."""
 
     def __init__(
         self,
@@ -100,10 +132,11 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
                 "Instale com: pip install customtkinter"
             )
 
-        super().__init__()
-
+        # Define tema claro ANTES de inicializar CTk para evitar titlebar/surface escura no macOS
         ctk.set_appearance_mode("light")
         ctk.set_default_color_theme("green")
+
+        super().__init__(fg_color=COR_FUNDO)
 
         self.db = db or StudioLoggerDB()
         self.orchestrator = orchestrator or HeartbeatOrchestrator(
@@ -120,7 +153,7 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
         self._channel_labels: Dict[str, Dict[str, Any]] = {}
 
         self.title("Gaming Media Studio - Central do Orquestrador")
-        self.geometry("1180x800")
+        self.geometry("1200x820")
         self.minsize(980, 680)
         self.configure(fg_color=COR_FUNDO)
         self.protocol("WM_DELETE_WINDOW", self._ao_fechar)
@@ -129,6 +162,20 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
         self._atualizar_dados_tela()
         self._agendar_pisca_asks()
         self._agendar_refresh_periodico()
+        self.after(150, self._forcar_redraw_inicial)
+
+    def _forcar_redraw_inicial(self) -> None:
+        """Força repaint inicial seguro no macOS."""
+        try:
+            self.lift()
+            self.update_idletasks()
+            w, h = self.winfo_width(), self.winfo_height()
+            if w > 100 and h > 100:
+                self.geometry(f"{w + 1}x{h}")
+                self.update_idletasks()
+                self.geometry(f"{w}x{h}")
+        except Exception:
+            pass
 
     # ------------------------------------------------------------------
     # Construção da interface
@@ -165,6 +212,17 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
 
         acoes_header = ctk.CTkFrame(header, fg_color="transparent")
         acoes_header.pack(side="right")
+
+        ctk.CTkButton(
+            acoes_header,
+            text="Habblaud 8-bit",
+            command=lambda: webbrowser.open("http://127.0.0.1:4747"),
+            fg_color=COR_AZUL_VIDEO,
+            hover_color=COR_AZUL_VIDEO_HOVER,
+            text_color="#FFFFFF",
+            height=34,
+            corner_radius=8,
+        ).pack(side="left", padx=(0, 8))
 
         ctk.CTkButton(
             acoes_header,
@@ -225,7 +283,6 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
         grid.grid_columnconfigure(1, weight=1)
         grid.grid_columnconfigure(2, weight=1)
 
-        # Card 1: Leão do Frenético
         self._criar_card_canal(
             parent=grid,
             coluna=0,
@@ -235,7 +292,6 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
             cor_destaque="#FF4655",
         )
 
-        # Card 2: Rei do ARAM
         self._criar_card_canal(
             parent=grid,
             coluna=1,
@@ -245,7 +301,6 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
             cor_destaque="#0AC8B9",
         )
 
-        # Card 3: Controle Vivo do Heartbeat
         hb_card = ctk.CTkFrame(
             grid,
             fg_color=COR_CARD,
@@ -459,7 +514,6 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
         contagem = status["asks_pendentes"]
         total_pendentes = int(contagem.get("total", 0))
 
-        # Atualiza cards dos 2 canais
         for canal_id, widgets in self._channel_labels.items():
             dados_canal = (status.get("canais") or {}).get(canal_id, {})
             texto = (
@@ -470,7 +524,6 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
             )
             widgets["metricas"].configure(text=texto)
 
-        # Atualiza status do Heartbeat
         if status["executando_ciclo"]:
             self.hb_status_pill.configure(text="EXECUTANDO", fg_color=COR_PISCA_AMBAR)
         elif status["daemon_ativo"]:
@@ -498,7 +551,6 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
             )
         )
 
-        # Atualiza texto do banner
         if total_pendentes > 0:
             detalhes_cat = (
                 f"Posts: {contagem.get('POST_PUBLICACAO', 0)} | "
@@ -655,6 +707,19 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
                 command=lambda uid=ask_uid: self._acao_rejeitar(uid),
             ).pack(side="left", padx=(0, 8))
 
+        if caminho_midia and Path(caminho_midia).is_file():
+            ctk.CTkButton(
+                rodape,
+                text="Assistir Vídeo",
+                width=125,
+                height=32,
+                fg_color=COR_AZUL_VIDEO,
+                hover_color=COR_AZUL_VIDEO_HOVER,
+                text_color="#FFFFFF",
+                font=ctk.CTkFont(size=12, weight="bold"),
+                command=lambda p=caminho_midia: self._acao_assistir_video(p),
+            ).pack(side="left", padx=(0, 8))
+
         ctk.CTkButton(
             rodape,
             text="Abrir Pasta",
@@ -667,7 +732,6 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
         ).pack(side="left")
 
     def _agendar_pisca_asks(self) -> None:
-        """Alterna cores vermelho/âmbar no banner e nos badges enquanto houver ASKs pendentes."""
         pendentes = self.approval_manager.contar_pendentes().get("total", 0)
         if pendentes > 0:
             self._estado_pisca = not self._estado_pisca
@@ -685,13 +749,9 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
         self.after(550, self._agendar_pisca_asks)
 
     def _agendar_refresh_periodico(self) -> None:
-        """Atualiza métricas e fila de ASKs automaticamente a cada 5 segundos."""
         self._atualizar_dados_tela()
         self.after(5000, self._agendar_refresh_periodico)
 
-    # ------------------------------------------------------------------
-    # Ações dos botões
-    # ------------------------------------------------------------------
     def _acao_aprovar(self, ask_uid: str) -> None:
         self.approval_manager.aprovar_ask(
             ask_uid=ask_uid,
@@ -709,6 +769,12 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
         )
         self.progress_label.configure(text=f"ASK {ask_uid} rejeitado e mantido bloqueado.")
         self._atualizar_dados_tela()
+
+    def _acao_assistir_video(self, caminho_midia: str) -> None:
+        if abrir_video_sistema(caminho_midia):
+            self.progress_label.configure(text=f"Abrindo vídeo: {Path(caminho_midia).name}")
+        else:
+            self.progress_label.configure(text="Arquivo de vídeo não encontrado no disco.")
 
     def _acao_exportar_excel(self) -> None:
         destino = self.db.exportar_excel()
@@ -767,10 +833,733 @@ class StudioApprovalApp(_BaseWindow):  # type: ignore[misc]
         self.destroy()
 
 
+class StudioApprovalTkCompatApp(tk.Tk):
+    """Fallback nativo em tema cinza claro para macOS com Apple system Tk 8.5.
+
+    Evita o bug conhecido do macOS + Tk 8.5.9 em que widgets baseados em CTkCanvas
+    renderizam uma janela toda preta. Entrega a mesma experiência completa:
+    2 canais, Heartbeat, barra de progresso, ASKs piscantes e botão Assistir Vídeo.
+    """
+
+    def __init__(
+        self,
+        db: Optional[StudioLoggerDB] = None,
+        orchestrator: Optional[HeartbeatOrchestrator] = None,
+    ) -> None:
+        super().__init__()
+
+        self.db = db or StudioLoggerDB()
+        self.orchestrator = orchestrator or HeartbeatOrchestrator(
+            db=self.db,
+            approval_manager=ApprovalManager(db=self.db),
+            config=HeartbeatConfig(),
+        )
+        self.approval_manager = self.orchestrator.approval_manager
+
+        self._estado_pisca = False
+        self._ultimo_total_pendentes_notificado = 0
+        self._filtro_atual = "PENDENTES"
+        self._badges_piscantes: List[tk.Label] = []
+        self._channel_labels: Dict[str, tk.Label] = {}
+        self._filtro_botoes: Dict[str, tk.Button] = {}
+
+        self.title("Gaming Media Studio - Central do Orquestrador")
+        self.geometry("1200x820")
+        self.minsize(960, 660)
+        self.configure(bg=COR_FUNDO)
+        self.protocol("WM_DELETE_WINDOW", self._ao_fechar)
+
+        style = ttk.Style(self)
+        try:
+            style.theme_use("clam")
+        except Exception:
+            pass
+        style.configure(
+            "Studio.Horizontal.TProgressbar",
+            troughcolor="#E5E7EB",
+            background=COR_VERDE_PRINCIPAL,
+            thickness=10,
+        )
+
+        self._construir_interface()
+        self._atualizar_dados_tela()
+        self._agendar_pisca_asks()
+        self._agendar_refresh_periodico()
+        self.after(150, self._forcar_redraw_macos)
+
+    def _forcar_redraw_macos(self) -> None:
+        """Força repaint da janela no macOS Tk 8.5."""
+        try:
+            self.lift()
+            self.attributes("-topmost", True)
+            self.update_idletasks()
+            self.attributes("-topmost", False)
+            w, h = self.winfo_width(), self.winfo_height()
+            if w > 100 and h > 100:
+                self.geometry(f"{w + 1}x{h}")
+                self.update_idletasks()
+                self.geometry(f"{w}x{h}")
+        except Exception:
+            pass
+
+    @staticmethod
+    def _botao(
+        parent: tk.Widget,
+        texto: str,
+        cmd: Any,
+        bg: str,
+        fg: str = "#FFFFFF",
+        bold: bool = True,
+    ) -> tk.Button:
+        font = ("Helvetica", 12, "bold") if bold else ("Helvetica", 12)
+        return tk.Button(
+            parent,
+            text=texto,
+            command=cmd,
+            bg=bg,
+            fg=fg,
+            activebackground=bg,
+            activeforeground=fg,
+            highlightbackground=bg,
+            relief="flat",
+            bd=0,
+            padx=12,
+            pady=6,
+            font=font,
+            cursor="pointinghand",
+        )
+
+    def _construir_interface(self) -> None:
+        root = tk.Frame(self, bg=COR_FUNDO)
+        root.pack(fill="both", expand=True, padx=18, pady=14)
+
+        # Cabeçalho
+        header = tk.Frame(root, bg=COR_FUNDO)
+        header.pack(fill="x", pady=(0, 10))
+
+        left = tk.Frame(header, bg=COR_FUNDO)
+        left.pack(side="left", fill="x", expand=True)
+
+        tk.Label(
+            left,
+            text="Gaming Media Studio — Central do Orquestrador",
+            bg=COR_FUNDO,
+            fg=COR_TEXTO,
+            font=("Helvetica", 20, "bold"),
+            anchor="w",
+        ).pack(anchor="w")
+
+        tk.Label(
+            left,
+            text=(
+                "Operação Autônoma com Heartbeat Contínuo • Leão do Frenético & Rei do ARAM "
+                f"(Modo Compatibilidade macOS Tk {TK_VERSION:.1f})"
+            ),
+            bg=COR_FUNDO,
+            fg=COR_TEXTO_SEC,
+            font=("Helvetica", 11),
+            anchor="w",
+        ).pack(anchor="w")
+
+        right = tk.Frame(header, bg=COR_FUNDO)
+        right.pack(side="right")
+
+        self._botao(
+            right,
+            "Habblaud 8-bit",
+            lambda: webbrowser.open("http://127.0.0.1:4747"),
+            bg=COR_AZUL_VIDEO,
+        ).pack(side="left", padx=(0, 8))
+
+        self._botao(
+            right,
+            "Exportar Excel",
+            self._acao_exportar_excel,
+            bg=COR_CINZA_BOTAO,
+            fg=COR_TEXTO,
+            bold=False,
+        ).pack(side="left", padx=(0, 8))
+
+        self._botao(
+            right,
+            "Abrir Output",
+            lambda: abrir_pasta_sistema(str(resolver_raiz_projeto() / "output")),
+            bg=COR_CINZA_BOTAO,
+            fg=COR_TEXTO,
+            bold=False,
+        ).pack(side="left")
+
+        # Banner de ASKs piscantes
+        self.banner_frame = tk.Frame(root, bg=COR_OK_BANNER, height=50)
+        self.banner_frame.pack(fill="x", pady=(0, 12))
+        self.banner_frame.pack_propagate(False)
+
+        self.banner_label = tk.Label(
+            self.banner_frame,
+            text="Nenhum ASK pendente — Operação em conformidade",
+            bg=COR_OK_BANNER,
+            fg="#FFFFFF",
+            font=("Helvetica", 13, "bold"),
+            anchor="w",
+        )
+        self.banner_label.pack(side="left", padx=16, pady=10)
+
+        self.banner_contador = tk.Label(
+            self.banner_frame,
+            text="0 PENDENTES",
+            bg="#111827",
+            fg="#FFFFFF",
+            font=("Helvetica", 11, "bold"),
+            padx=10,
+            pady=4,
+        )
+        self.banner_contador.pack(side="right", padx=16, pady=10)
+
+        # Painel superior (2 canais + Heartbeat)
+        grid = tk.Frame(root, bg=COR_FUNDO)
+        grid.pack(fill="x", pady=(0, 12))
+        grid.grid_columnconfigure(0, weight=1)
+        grid.grid_columnconfigure(1, weight=1)
+        grid.grid_columnconfigure(2, weight=1)
+
+        self._criar_card_canal(
+            grid, 0, "leao_do_frenetico", "Leão do Frenético", "Valorant • Modo Frenético", "#FF4655"
+        )
+        self._criar_card_canal(
+            grid, 1, "rei_do_aram", "Rei do ARAM", "League of Legends • ARAM", "#0AC8B9"
+        )
+
+        hb_card = tk.Frame(grid, bg=COR_CARD, highlightbackground=COR_BORDA, highlightthickness=1)
+        hb_card.grid(row=0, column=2, sticky="nsew", padx=(8, 0))
+
+        hb_top = tk.Frame(hb_card, bg=COR_CARD)
+        hb_top.pack(fill="x", padx=14, pady=(12, 6))
+
+        tk.Label(
+            hb_top,
+            text="Heartbeat Autônomo",
+            bg=COR_CARD,
+            fg=COR_TEXTO,
+            font=("Helvetica", 14, "bold"),
+        ).pack(side="left")
+
+        self.hb_status_pill = tk.Label(
+            hb_top,
+            text="PAUSADO",
+            bg="#6B7280",
+            fg="#FFFFFF",
+            font=("Helvetica", 10, "bold"),
+            padx=8,
+            pady=2,
+        )
+        self.hb_status_pill.pack(side="right")
+
+        self.hb_info_label = tk.Label(
+            hb_card,
+            text="Último pulso: aguardando primeira execução",
+            bg=COR_CARD,
+            fg=COR_TEXTO_SEC,
+            font=("Helvetica", 11),
+            anchor="w",
+            justify="left",
+            wraplength=320,
+        )
+        self.hb_info_label.pack(fill="x", padx=14, pady=(0, 6))
+
+        self.hb_custo_label = tk.Label(
+            hb_card,
+            text="Custo API: US$ 0.00 / US$ 25.00",
+            bg=COR_CARD,
+            fg=COR_TEXTO,
+            font=("Helvetica", 12, "bold"),
+            anchor="w",
+        )
+        self.hb_custo_label.pack(fill="x", padx=14, pady=(0, 8))
+
+        self.progress_var = tk.DoubleVar(value=0.0)
+        self.progress_bar = ttk.Progressbar(
+            hb_card,
+            variable=self.progress_var,
+            maximum=100.0,
+            style="Studio.Horizontal.TProgressbar",
+        )
+        self.progress_bar.pack(fill="x", padx=14, pady=(0, 4))
+
+        self.progress_label = tk.Label(
+            hb_card,
+            text="Pronto para iniciar ciclo.",
+            bg=COR_CARD,
+            fg=COR_TEXTO_SEC,
+            font=("Helvetica", 11),
+            anchor="w",
+        )
+        self.progress_label.pack(fill="x", padx=14, pady=(0, 10))
+
+        botoes_hb = tk.Frame(hb_card, bg=COR_CARD)
+        botoes_hb.pack(fill="x", padx=14, pady=(0, 12))
+
+        self.btn_toggle_hb = self._botao(
+            botoes_hb, "Iniciar Heartbeat", self._acao_toggle_heartbeat, bg=COR_VERDE_PRINCIPAL
+        )
+        self.btn_toggle_hb.pack(side="left", fill="x", expand=True, padx=(0, 6))
+
+        self.btn_rodar_agora = self._botao(
+            botoes_hb,
+            "Rodar Ciclo Agora",
+            self._acao_rodar_ciclo_agora,
+            bg=COR_CINZA_BOTAO,
+            fg=COR_TEXTO,
+        )
+        self.btn_rodar_agora.pack(side="left", fill="x", expand=True)
+
+        # Painel inferior: Fila de ASKs com scroll
+        painel = tk.Frame(root, bg=COR_CARD, highlightbackground=COR_BORDA, highlightthickness=1)
+        painel.pack(fill="both", expand=True)
+
+        topo_asks = tk.Frame(painel, bg=COR_CARD)
+        topo_asks.pack(fill="x", padx=16, pady=(12, 8))
+
+        tk.Label(
+            topo_asks,
+            text="Fila de Aprovações Humanas (ASKs)",
+            bg=COR_CARD,
+            fg=COR_TEXTO,
+            font=("Helvetica", 15, "bold"),
+        ).pack(side="left")
+
+        filtros_bar = tk.Frame(topo_asks, bg=COR_CARD)
+        filtros_bar.pack(side="right")
+
+        for label, codigo in [
+            ("Pendentes", "PENDENTES"),
+            ("Todos", "TODOS"),
+            ("Posts", "POST_PUBLICACAO"),
+            ("Financeiro", "CUSTO_FINANCEIRO"),
+            ("Críticas", "ACAO_CRITICA"),
+        ]:
+            btn = self._botao(
+                filtros_bar,
+                label,
+                lambda c=codigo: self._mudar_filtro(c),
+                bg=COR_VERDE_PRINCIPAL if codigo == "PENDENTES" else COR_CINZA_BOTAO,
+                fg="#FFFFFF" if codigo == "PENDENTES" else COR_TEXTO,
+                bold=(codigo == "PENDENTES"),
+            )
+            btn.pack(side="left", padx=(4, 0))
+            self._filtro_botoes[codigo] = btn
+
+        # Container scrollável nativo
+        scroll_wrap = tk.Frame(painel, bg=COR_FUNDO)
+        scroll_wrap.pack(fill="both", expand=True, padx=14, pady=(0, 14))
+
+        self.asks_canvas = tk.Canvas(scroll_wrap, bg=COR_FUNDO, highlightthickness=0, bd=0)
+        scrollbar = ttk.Scrollbar(scroll_wrap, orient="vertical", command=self.asks_canvas.yview)
+        self.asks_list_frame = tk.Frame(self.asks_canvas, bg=COR_FUNDO)
+
+        self.asks_list_frame.bind(
+            "<Configure>",
+            lambda _e: self.asks_canvas.configure(scrollregion=self.asks_canvas.bbox("all")),
+        )
+        self._canvas_window = self.asks_canvas.create_window(
+            (0, 0), window=self.asks_list_frame, anchor="nw"
+        )
+        self.asks_canvas.bind(
+            "<Configure>",
+            lambda e: self.asks_canvas.itemconfigure(self._canvas_window, width=e.width),
+        )
+        self.asks_canvas.configure(yscrollcommand=scrollbar.set)
+
+        self.asks_canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+
+    def _criar_card_canal(
+        self,
+        parent: tk.Frame,
+        coluna: int,
+        canal_id: str,
+        titulo: str,
+        subtitulo: str,
+        cor_destaque: str,
+    ) -> None:
+        padx = (0, 8) if coluna == 0 else (4, 4)
+        card = tk.Frame(parent, bg=COR_CARD, highlightbackground=COR_BORDA, highlightthickness=1)
+        card.grid(row=0, column=coluna, sticky="nsew", padx=padx)
+
+        tk.Frame(card, bg=cor_destaque, height=6).pack(fill="x", padx=12, pady=(10, 8))
+
+        tk.Label(
+            card,
+            text=titulo,
+            bg=COR_CARD,
+            fg=COR_TEXTO,
+            font=("Helvetica", 15, "bold"),
+            anchor="w",
+        ).pack(fill="x", padx=14)
+
+        tk.Label(
+            card,
+            text=subtitulo,
+            bg=COR_CARD,
+            fg=COR_TEXTO_SEC,
+            font=("Helvetica", 11),
+            anchor="w",
+        ).pack(fill="x", padx=14, pady=(0, 10))
+
+        metricas = tk.Label(
+            card,
+            text="Analisados: 0  •  Aprovados: 0\nCortes Prontos: 0  •  ASKs Pendentes: 0",
+            bg=COR_CARD,
+            fg=COR_TEXTO,
+            font=("Helvetica", 12),
+            justify="left",
+            anchor="w",
+        )
+        metricas.pack(fill="x", padx=14, pady=(0, 14))
+        self._channel_labels[canal_id] = metricas
+
+    def _mudar_filtro(self, codigo: str) -> None:
+        self._filtro_atual = codigo
+        for c, btn in self._filtro_botoes.items():
+            ativo = c == codigo
+            bg = COR_VERDE_PRINCIPAL if ativo else COR_CINZA_BOTAO
+            fg = "#FFFFFF" if ativo else COR_TEXTO
+            btn.configure(bg=bg, fg=fg, highlightbackground=bg)
+        self._renderizar_lista_asks()
+
+    def _carregar_asks_filtrados(self) -> List[Dict[str, Any]]:
+        if self._filtro_atual == "PENDENTES":
+            return self.approval_manager.listar_pendentes()
+        if self._filtro_atual == "TODOS":
+            return self.approval_manager.listar_todos()
+        return self.approval_manager.listar_todos(categoria=self._filtro_atual)
+
+    def _atualizar_dados_tela(self) -> None:
+        status = self.orchestrator.obter_status()
+        contagem = status["asks_pendentes"]
+        total_pendentes = int(contagem.get("total", 0))
+
+        for canal_id, lbl in self._channel_labels.items():
+            d = (status.get("canais") or {}).get(canal_id, {})
+            lbl.configure(
+                text=(
+                    f"Analisados: {d.get('clipes_analisados', 0)}  •  "
+                    f"Aprovados: {d.get('clipes_aprovados', 0)}\n"
+                    f"Cortes Prontos: {d.get('cortes_prontos', 0)}  •  "
+                    f"ASKs Pendentes: {d.get('asks_pendentes', 0)}"
+                )
+            )
+
+        if status["executando_ciclo"]:
+            self.hb_status_pill.configure(text="EXECUTANDO", bg=COR_PISCA_AMBAR)
+        elif status["daemon_ativo"]:
+            self.hb_status_pill.configure(text="ATIVO", bg=COR_VERDE_PRINCIPAL)
+        else:
+            self.hb_status_pill.configure(text="PAUSADO", bg="#6B7280")
+
+        self.btn_toggle_hb.configure(
+            text="Pausar Heartbeat" if status["daemon_ativo"] else "Iniciar Heartbeat"
+        )
+
+        ultimo_hb = status.get("ultimo_heartbeat")
+        if ultimo_hb:
+            self.hb_info_label.configure(
+                text=(
+                    f"Último pulso ({ultimo_hb.get('executado_em', '')}): "
+                    f"{ultimo_hb.get('status', 'OK')} — {ultimo_hb.get('mensagem', '')}"
+                )
+            )
+
+        self.hb_custo_label.configure(
+            text=(
+                f"Custo API: US$ {status['custo_acumulado_usd']:.2f} / "
+                f"US$ {status['orcamento_mensal_usd']:.2f}"
+            )
+        )
+
+        if total_pendentes > 0:
+            detalhes_cat = (
+                f"Posts: {contagem.get('POST_PUBLICACAO', 0)} | "
+                f"Dinheiro/API: {contagem.get('CUSTO_FINANCEIRO', 0)} | "
+                f"Críticas: {contagem.get('ACAO_CRITICA', 0)}"
+            )
+            self.banner_label.configure(
+                text=f"ATENÇÃO: {total_pendentes} ASK(s) AGUARDANDO APROVAÇÃO HUMANA — {detalhes_cat}"
+            )
+            self.banner_contador.configure(text=f"{total_pendentes} PENDENTE(S)")
+            if total_pendentes > self._ultimo_total_pendentes_notificado:
+                enviar_notificacao_macos(
+                    titulo="Gaming Media Studio — Aprovação Necessária",
+                    mensagem=f"{total_pendentes} ASK(s) pendente(s): {detalhes_cat}",
+                )
+        else:
+            self.banner_frame.configure(bg=COR_OK_BANNER)
+            self.banner_label.configure(
+                bg=COR_OK_BANNER,
+                text="Nenhum ASK pendente — Todos os posts, custos e ações críticas estão sob controle",
+            )
+            self.banner_contador.configure(text="0 PENDENTES")
+
+        self._ultimo_total_pendentes_notificado = total_pendentes
+        self._renderizar_lista_asks()
+
+    def _renderizar_lista_asks(self) -> None:
+        for child in self.asks_list_frame.winfo_children():
+            child.destroy()
+        self._badges_piscantes.clear()
+
+        asks = self._carregar_asks_filtrados()
+        if not asks:
+            tk.Label(
+                self.asks_list_frame,
+                text="Nenhum ASK encontrado para o filtro selecionado.",
+                bg=COR_FUNDO,
+                fg=COR_TEXTO_SEC,
+                font=("Helvetica", 12),
+            ).pack(pady=36)
+            return
+
+        for ask in asks:
+            self._criar_card_ask(ask)
+
+    def _criar_card_ask(self, ask: Dict[str, Any]) -> None:
+        ask_uid = str(ask.get("ask_uid") or "")
+        categoria = str(ask.get("categoria") or "ACAO_CRITICA")
+        status_ask = str(ask.get("status") or "PENDENTE")
+        pendente = status_ask == "PENDENTE"
+
+        card = tk.Frame(
+            self.asks_list_frame,
+            bg=COR_CARD,
+            highlightbackground=COR_PISCA_AMBAR if pendente else COR_BORDA,
+            highlightthickness=2 if pendente else 1,
+        )
+        card.pack(fill="x", padx=6, pady=6)
+
+        topo = tk.Frame(card, bg=COR_CARD)
+        topo.pack(fill="x", padx=12, pady=(10, 4))
+
+        badge = tk.Label(
+            topo,
+            text=LABELS_CATEGORIA.get(categoria, categoria),
+            bg=COR_PISCA_VERMELHO if pendente else "#6B7280",
+            fg="#FFFFFF",
+            font=("Helvetica", 10, "bold"),
+            padx=8,
+            pady=3,
+        )
+        badge.pack(side="left")
+        if pendente:
+            self._badges_piscantes.append(badge)
+
+        meta_texto = (
+            f"Canal: {ask.get('canal_id') or 'studio'}  |  "
+            f"Plataforma: {ask.get('plataforma') or '-'}  |  "
+            f"Custo: US$ {float(ask.get('custo_estimado_usd') or 0.0):.2f}  |  "
+            f"Status: {status_ask}"
+        )
+        tk.Label(
+            topo,
+            text=meta_texto,
+            bg=COR_CARD,
+            fg=COR_TEXTO_SEC,
+            font=("Helvetica", 11, "bold"),
+        ).pack(side="left", padx=(10, 0))
+
+        tk.Label(
+            topo,
+            text=str(ask.get("criado_em") or ""),
+            bg=COR_CARD,
+            fg=COR_TEXTO_SEC,
+            font=("Helvetica", 10),
+        ).pack(side="right")
+
+        tk.Label(
+            card,
+            text=str(ask.get("titulo") or "Aprovação necessária"),
+            bg=COR_CARD,
+            fg=COR_TEXTO,
+            font=("Helvetica", 13, "bold"),
+            anchor="w",
+        ).pack(fill="x", padx=12, pady=(2, 2))
+
+        descricao = str(ask.get("descricao") or "")
+        if descricao:
+            tk.Label(
+                card,
+                text=descricao,
+                bg=COR_CARD,
+                fg=COR_TEXTO_SEC,
+                font=("Helvetica", 11),
+                anchor="w",
+                justify="left",
+                wraplength=980,
+            ).pack(fill="x", padx=12, pady=(0, 4))
+
+        caminho_midia = str(ask.get("caminho_midia") or "")
+        caminho_thumb = str(ask.get("caminho_thumb") or "")
+        if caminho_midia or caminho_thumb:
+            tk.Label(
+                card,
+                text=f"Vídeo: {caminho_midia or '-'}  |  Thumb: {caminho_thumb or '-'}",
+                bg=COR_CARD,
+                fg="#4B5563",
+                font=("Helvetica", 10),
+                anchor="w",
+                wraplength=980,
+            ).pack(fill="x", padx=12, pady=(0, 8))
+
+        rodape = tk.Frame(card, bg=COR_CARD)
+        rodape.pack(fill="x", padx=12, pady=(0, 10))
+
+        if pendente:
+            self._botao(
+                rodape,
+                "Aprovar",
+                lambda uid=ask_uid: self._acao_aprovar(uid),
+                bg=COR_VERDE_PRINCIPAL,
+            ).pack(side="left", padx=(0, 8))
+
+            self._botao(
+                rodape,
+                "Rejeitar",
+                lambda uid=ask_uid: self._acao_rejeitar(uid),
+                bg=COR_VERMELHO_BOTAO,
+            ).pack(side="left", padx=(0, 8))
+
+        if caminho_midia and Path(caminho_midia).is_file():
+            self._botao(
+                rodape,
+                "Assistir Vídeo",
+                lambda p=caminho_midia: self._acao_assistir_video(p),
+                bg=COR_AZUL_VIDEO,
+            ).pack(side="left", padx=(0, 8))
+
+        self._botao(
+            rodape,
+            "Abrir Pasta",
+            lambda p=caminho_midia or caminho_thumb: abrir_pasta_sistema(p),
+            bg=COR_CINZA_BOTAO,
+            fg=COR_TEXTO,
+            bold=False,
+        ).pack(side="left")
+
+    def _agendar_pisca_asks(self) -> None:
+        pendentes = self.approval_manager.contar_pendentes().get("total", 0)
+        if pendentes > 0:
+            self._estado_pisca = not self._estado_pisca
+            cor_ativa = COR_PISCA_VERMELHO if self._estado_pisca else COR_PISCA_AMBAR
+            self.banner_frame.configure(bg=cor_ativa)
+            self.banner_label.configure(bg=cor_ativa)
+            for badge in list(self._badges_piscantes):
+                try:
+                    if badge.winfo_exists():
+                        badge.configure(bg=cor_ativa)
+                except Exception:
+                    pass
+        else:
+            self.banner_frame.configure(bg=COR_OK_BANNER)
+            self.banner_label.configure(bg=COR_OK_BANNER)
+
+        self.after(550, self._agendar_pisca_asks)
+
+    def _agendar_refresh_periodico(self) -> None:
+        self._atualizar_dados_tela()
+        self.after(5000, self._agendar_refresh_periodico)
+
+    def _acao_aprovar(self, ask_uid: str) -> None:
+        self.approval_manager.aprovar_ask(
+            ask_uid=ask_uid,
+            decidido_por="operador_ui",
+            observacao="Aprovado via Central do Orquestrador",
+        )
+        self.progress_label.configure(text=f"ASK {ask_uid} aprovado e registrado no SQLite/Excel.")
+        self._atualizar_dados_tela()
+
+    def _acao_rejeitar(self, ask_uid: str) -> None:
+        self.approval_manager.rejeitar_ask(
+            ask_uid=ask_uid,
+            decidido_por="operador_ui",
+            observacao="Rejeitado via Central do Orquestrador",
+        )
+        self.progress_label.configure(text=f"ASK {ask_uid} rejeitado e mantido bloqueado.")
+        self._atualizar_dados_tela()
+
+    def _acao_assistir_video(self, caminho_midia: str) -> None:
+        if abrir_video_sistema(caminho_midia):
+            self.progress_label.configure(text=f"Abrindo vídeo: {Path(caminho_midia).name}")
+        else:
+            self.progress_label.configure(text="Arquivo de vídeo não encontrado no disco.")
+
+    def _acao_exportar_excel(self) -> None:
+        destino = self.db.exportar_excel()
+        self.progress_label.configure(text=f"Excel exportado com sucesso: {destino.name}")
+
+    def _acao_toggle_heartbeat(self) -> None:
+        if self.orchestrator.ativo:
+            self.orchestrator.parar_daemon()
+            self.progress_label.configure(text="Heartbeat pausado pelo operador.")
+            self._atualizar_dados_tela()
+        else:
+            self.orchestrator.iniciar_em_background(
+                on_cycle_done=lambda _res: self.after(0, self._atualizar_dados_tela),
+                on_progress=lambda pct, msg: self.after(
+                    0, lambda: self._atualizar_progresso(pct, msg)
+                ),
+            )
+            self.progress_label.configure(text="Heartbeat contínuo iniciado em segundo plano.")
+            self._atualizar_dados_tela()
+
+    def _acao_rodar_ciclo_agora(self) -> None:
+        if self.orchestrator.executando_ciclo:
+            return
+        self.btn_rodar_agora.configure(state="disabled")
+        self._atualizar_progresso(0.05, "Iniciando ciclo sob demanda...")
+
+        def _worker() -> None:
+            try:
+                self.orchestrator.executar_ciclo(
+                    on_progress=lambda pct, msg: self.after(
+                        0, lambda p=pct, m=msg: self._atualizar_progresso(p, m)
+                    )
+                )
+            except Exception as exc:
+                self.after(
+                    0,
+                    lambda e=exc: self.progress_label.configure(
+                        text=f"Erro ao executar ciclo: {e}"
+                    ),
+                )
+            finally:
+                self.after(0, self._finalizar_ciclo_ui)
+
+        threading.Thread(target=_worker, name="ManualCycleThread", daemon=True).start()
+
+    def _atualizar_progresso(self, pct: float, msg: str) -> None:
+        self.progress_var.set(max(0.0, min(100.0, float(pct) * 100.0)))
+        self.progress_label.configure(text=msg)
+
+    def _finalizar_ciclo_ui(self) -> None:
+        self.btn_rodar_agora.configure(state="normal")
+        self._atualizar_dados_tela()
+
+    def _ao_fechar(self) -> None:
+        self.orchestrator.parar_daemon()
+        self.destroy()
+
+
 def iniciar_app(
     db: Optional[StudioLoggerDB] = None,
     orchestrator: Optional[HeartbeatOrchestrator] = None,
 ) -> None:
-    """Inicializa e executa o loop principal da interface CustomTkinter."""
-    app = StudioApprovalApp(db=db, orchestrator=orchestrator)
+    """Inicializa a Central Desktop (CustomTkinter em Tk 8.6+ ou fallback nativo no macOS Tk 8.5)."""
+    if USAR_CTK_NATIVO:
+        app: Any = StudioApprovalApp(db=db, orchestrator=orchestrator)
+    elif MACOS_TK85_COMPAT:
+        print(
+            f"[UI] macOS Apple Tk {TK_VERSION:.1f} detectado — usando modo nativo compatível "
+            "(evita tela preta do CTkCanvas no Tk 8.5)."
+        )
+        app = StudioApprovalTkCompatApp(db=db, orchestrator=orchestrator)
+    else:
+        app = StudioApprovalApp(db=db, orchestrator=orchestrator)
     app.mainloop()

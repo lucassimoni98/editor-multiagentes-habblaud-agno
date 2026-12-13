@@ -3,23 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Habblaud Office — Gaming Media Studio (Pixel-Art 8-Bit)</title>
+  <title>Habblaud Office — Gaming Media Studio</title>
   <style>
     :root {
-      --bg-dark: #0b101b;
-      --panel-bg: #131b2e;
-      --panel-alt: #1a243d;
-      --border-px: #33456b;
-      --text-main: #edf2ff;
-      --text-dim: #92a4c8;
-      --valorant-red: #ff4655;
-      --valorant-gold: #ffb800;
-      --aram-ice: #0ac8b9;
-      --aram-gold: #c89b3c;
-      --ok-green: #2ee59d;
-      --warn-amber: #ffb800;
-      --danger-red: #ff4655;
-      --font-pixel: "Courier New", "Lucida Console", Monaco, monospace;
+      --bg-app: #14171f;
+      --bg-surface: #1b1f2a;
+      --bg-elevated: #232836;
+      --bg-input: #12151d;
+      --border-subtle: #2e3545;
+      --border-strong: #3f485e;
+      --text-primary: #f3f4f6;
+      --text-secondary: #a1a8b8;
+      --text-muted: #757d90;
+
+      --accent-val: #d94854;
+      --accent-aram: #2b9eb3;
+      --accent-gold: #d4a359;
+      --status-ok: #2ea06b;
+      --status-warn: #d9822b;
+      --status-danger: #d93848;
+
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
     }
 
     * {
@@ -28,462 +33,459 @@
       padding: 0;
     }
 
-    body {
-      background: var(--bg-dark);
-      color: var(--text-main);
-      font-family: var(--font-pixel);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow-x: hidden;
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Barra Superior */
-    .topbar {
-      background: #101728;
-      border-bottom: 4px solid var(--border-px);
-      padding: 10px 16px;
+    body {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+    }
+
+    /* Barra Superior Compacta (48px) */
+    .topbar {
+      height: 48px;
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 14px;
+      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      box-shadow: 0 4px 0 #060910;
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
     }
 
-    .brand-badge {
-      background: var(--valorant-gold);
-      color: #0b101b;
-      font-weight: 900;
-      padding: 4px 8px;
-      border: 3px solid #fff3c4;
-      box-shadow: 3px 3px 0 #000;
-      letter-spacing: 1px;
-      font-size: 13px;
+    .brand-tag {
+      background: var(--accent-gold);
+      color: #14171f;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
     }
 
     .brand-title {
-      font-size: 16px;
-      font-weight: 900;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-
-    .brand-sub {
-      font-size: 11px;
-      color: var(--text-dim);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .top-metrics {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
-    .chip {
-      background: var(--panel-alt);
-      border: 2px solid var(--border-px);
-      padding: 5px 10px;
+    .pill {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 4px 10px;
       font-size: 12px;
+      color: var(--text-secondary);
       display: flex;
       align-items: center;
       gap: 6px;
-      box-shadow: 2px 2px 0 #05080f;
+      white-space: nowrap;
     }
 
-    .dot-live {
-      width: 9px;
-      height: 9px;
-      background: var(--ok-green);
-      display: inline-block;
-      box-shadow: 0 0 8px var(--ok-green);
+    .pill strong {
+      color: var(--text-primary);
+      font-weight: 600;
     }
 
-    .dot-offline {
-      background: var(--danger-red);
-      box-shadow: 0 0 8px var(--danger-red);
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--status-ok);
+      flex-shrink: 0;
+    }
+
+    .dot.offline {
+      background: var(--status-danger);
     }
 
     .top-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 6px;
     }
 
-    .px-btn {
-      font-family: var(--font-pixel);
-      font-weight: 900;
+    .btn {
+      font-family: var(--font-ui);
       font-size: 12px;
-      padding: 6px 10px;
-      border: 3px solid #ffffff33;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
       cursor: pointer;
-      color: #fff;
-      background: #2b3c63;
-      box-shadow: 3px 3px 0 #05080f;
-      text-transform: uppercase;
-      transition: transform 0.06s ease;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease;
     }
 
-    .px-btn:hover {
-      filter: brightness(1.12);
+    .btn:hover {
+      background: #2c3344;
+      border-color: #525d78;
     }
 
-    .px-btn:active {
-      transform: translate(2px, 2px);
-      box-shadow: 1px 1px 0 #05080f;
+    .btn:active {
+      transform: translateY(1px);
     }
 
-    .px-btn.warn {
-      background: #c96a00;
-      border-color: #ffd166;
+    .btn-demo {
+      background: #3a2d1b;
+      border-color: #7c5826;
+      color: #f7d9a8;
     }
 
-    .px-btn.approve {
-      background: #178a5b;
-      border-color: #5ef2b6;
+    .btn-demo:hover {
+      background: #4b3920;
     }
 
-    .px-btn.reject {
-      background: #b52436;
-      border-color: #ff8593;
+    .btn-approve {
+      background: #1d6b47;
+      border-color: #2ea06b;
+      color: #ffffff;
     }
 
-    .px-btn.small {
-      padding: 4px 8px;
-      font-size: 11px;
+    .btn-approve:hover {
+      background: #238055;
     }
 
-    /* Banner Piscante de ASKs */
+    .btn-reject {
+      background: #7c242e;
+      border-color: #b83745;
+      color: #ffffff;
+    }
+
+    .btn-reject:hover {
+      background: #962b37;
+    }
+
+    .btn-preview {
+      background: #253652;
+      border-color: #3b5682;
+      color: #dbeafe;
+    }
+
+    .btn-preview:hover {
+      background: #2f4568;
+    }
+
+    /* Faixa Piscante de Alerta de ASKs */
     .ask-banner {
       display: none;
-      padding: 9px 16px;
-      font-weight: 900;
-      font-size: 13px;
-      letter-spacing: 0.8px;
-      text-align: center;
-      border-bottom: 4px solid #ffd166;
+      height: 34px;
+      flex-shrink: 0;
+      padding: 0 16px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
       cursor: pointer;
-      animation: bannerBlink 0.9s steps(2, start) infinite;
+      border-bottom: 1px solid #8a4b12;
+      animation: bannerBlink 1.1s steps(2, start) infinite;
     }
 
     .ask-banner.active {
       display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
     }
 
     @keyframes bannerBlink {
       0% {
-        background: #b81d2c;
-        color: #fff8d6;
+        background: #b91c1c;
+        color: #fff7ed;
       }
       50% {
         background: #d97706;
-        color: #0b101b;
+        color: #14171f;
       }
       100% {
-        background: #b81d2c;
-        color: #fff8d6;
+        background: #b91c1c;
+        color: #fff7ed;
       }
     }
 
-    /* Layout Principal */
+    /* Área Principal Full-Bleed (72% Escritório / 28% Painel Lateral) */
     .workspace {
       flex: 1;
-      display: grid;
-      grid-template-columns: minmax(0, 1.55fr) minmax(350px, 0.95fr);
-      gap: 14px;
-      padding: 14px;
-      max-width: 1680px;
-      width: 100%;
-      margin: 0 auto;
-    }
-
-    @media (max-width: 1120px) {
-      .workspace {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .stage-column {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .canvas-frame {
-      background: #090e18;
-      border: 4px solid var(--border-px);
-      box-shadow: 6px 6px 0 #05080f;
-      padding: 8px;
-      position: relative;
-    }
-
-    .canvas-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      font-size: 12px;
-      color: var(--text-dim);
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .legend {
-      display: flex;
-      gap: 12px;
-      font-size: 11px;
-    }
-
-    canvas#officeCanvas {
-      width: 100%;
-      height: auto;
-      display: block;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-      background: #0c1322;
-      border: 3px solid #243352;
-      cursor: pointer;
-    }
-
-    /* Cards dos Canais abaixo do Canvas */
-    .channels-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    @media (max-width: 680px) {
-      .channels-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .channel-card {
-      background: var(--panel-bg);
-      border: 3px solid var(--border-px);
-      box-shadow: 4px 4px 0 #05080f;
-      padding: 10px 12px;
-    }
-
-    .channel-card.valorant {
-      border-top: 5px solid var(--valorant-red);
-    }
-
-    .channel-card.aram {
-      border-top: 5px solid var(--aram-ice);
-    }
-
-    .channel-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .channel-name {
-      font-weight: 900;
-      font-size: 14px;
-    }
-
-    .channel-handle {
-      font-size: 11px;
-      color: var(--text-dim);
-    }
-
-    .channel-stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      text-align: center;
-    }
-
-    .stat-box {
-      background: var(--panel-alt);
-      border: 2px solid #263659;
-      padding: 6px 4px;
-    }
-
-    .stat-val {
-      font-size: 16px;
-      font-weight: 900;
-    }
-
-    .stat-lbl {
-      font-size: 10px;
-      color: var(--text-dim);
-      text-transform: uppercase;
-    }
-
-    /* Painel Lateral */
-    .sidebar {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
       min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      width: 100%;
     }
 
-    .panel {
-      background: var(--panel-bg);
-      border: 4px solid var(--border-px);
-      box-shadow: 6px 6px 0 #05080f;
+    @media (max-width: 1060px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr) 330px;
+      }
+    }
+
+    /* Palco do Escritório Pixel-Art (100% da altura disponível) */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      background: #11151d;
       display: flex;
       flex-direction: column;
       overflow: hidden;
     }
 
-    .panel-title-bar {
-      background: #1b2845;
-      border-bottom: 3px solid var(--border-px);
-      padding: 9px 12px;
+    .canvas-container {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      position: relative;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: center;
+      padding: 6px;
+    }
+
+    canvas#officeCanvas {
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: #171c26;
+    }
+
+    /* Barra de status compacta no rodapé do escritório */
+    .stage-footer {
+      height: 34px;
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .channel-inline {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .channel-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .channel-dot-val {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--accent-val);
+    }
+
+    .channel-dot-aram {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--accent-aram);
+    }
+
+    /* Painel Lateral Limpo e Legível */
+    .sidebar {
+      height: 100%;
+      min-height: 0;
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
-      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .sidebar-title {
       font-size: 13px;
-      text-transform: uppercase;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .count-badge {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .count-badge.has-pending {
+      background: var(--status-danger);
+      border-color: var(--status-danger);
+      color: #fff;
     }
 
     .tabs {
       display: flex;
-      gap: 6px;
+      gap: 4px;
     }
 
     .tab-btn {
-      font-family: var(--font-pixel);
+      font-family: var(--font-ui);
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 600;
       padding: 4px 8px;
-      background: #111a2e;
-      color: var(--text-dim);
-      border: 2px solid var(--border-px);
+      border-radius: 5px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-app);
+      color: var(--text-secondary);
       cursor: pointer;
     }
 
     .tab-btn.active {
-      background: var(--valorant-gold);
-      color: #0b101b;
-      border-color: #fff3c4;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--accent-gold);
     }
 
-    .asks-list {
+    .filter-strip {
+      display: none;
+      padding: 6px 12px;
+      background: #24211b;
+      border-bottom: 1px solid #4a3f2a;
+      font-size: 11px;
+      color: #f3d299;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .filter-strip.active {
+      display: flex;
+    }
+
+    .asks-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
       padding: 10px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      max-height: 490px;
-      overflow-y: auto;
     }
 
     .empty-state {
       text-align: center;
-      padding: 24px 12px;
-      color: var(--text-dim);
+      padding: 24px 14px;
+      color: var(--text-secondary);
       font-size: 12px;
-      border: 2px dashed #2c3e66;
-      background: #0f1626;
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      background: var(--bg-app);
     }
 
+    /* Card de ASK */
     .ask-card {
-      background: #18233c;
-      border: 3px solid #2f436e;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
       padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      box-shadow: 3px 3px 0 #060a12;
+      gap: 8px;
     }
 
     .ask-card.blinking {
-      border-left: 6px solid var(--danger-red);
-      animation: cardPulse 1.1s steps(2, start) infinite;
+      border-left: 4px solid var(--status-danger);
+      animation: cardAlertBorder 1.2s steps(2, start) infinite;
     }
 
-    @keyframes cardPulse {
-      0% {
-        border-color: #ff4655;
-        background: #24192b;
-      }
-      50% {
-        border-color: #ffb800;
-        background: #23201b;
-      }
-      100% {
-        border-color: #ff4655;
-        background: #24192b;
-      }
+    @keyframes cardAlertBorder {
+      0% { border-left-color: #dc2626; }
+      50% { border-left-color: #f59e0b; }
+      100% { border-left-color: #dc2626; }
     }
 
     .ask-card.resolved {
-      opacity: 0.78;
+      opacity: 0.72;
     }
 
-    .ask-top {
+    .ask-row-top {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
+      justify-content: space-between;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
-    .tag {
+    .badge {
       font-size: 10px;
-      font-weight: 900;
+      font-weight: 700;
       padding: 2px 6px;
-      border: 2px solid #ffffff33;
+      border-radius: 4px;
       text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
 
-    .tag.POST_PUBLICACAO {
-      background: #1c58a6;
-      color: #e6f2ff;
-    }
-
-    .tag.CUSTO_FINANCEIRO {
-      background: #b56c00;
-      color: #fff6d6;
-    }
-
-    .tag.ACAO_CRITICA {
-      background: #a81c2e;
-      color: #ffe3e6;
-    }
-
-    .tag.APROVADO {
-      background: #137a4e;
-      color: #dcffef;
-    }
-
-    .tag.REJEITADO {
-      background: #7d1d29;
-      color: #ffdce0;
-    }
-
-    .tag.PENDENTE {
-      background: #d97706;
-      color: #0b101b;
-    }
+    .badge.POST_PUBLICACAO { background: #1e3a5f; color: #bfdbfe; }
+    .badge.CUSTO_FINANCEIRO { background: #5c3a14; color: #fde68a; }
+    .badge.ACAO_CRITICA { background: #5c1c24; color: #fecdd3; }
+    .badge.PENDENTE { background: #d97706; color: #14171f; }
+    .badge.APROVADO { background: #166534; color: #dcfce7; }
+    .badge.REJEITADO { background: #7f1d1d; color: #fee2e2; }
 
     .ask-title {
       font-size: 13px;
-      font-weight: 900;
-      line-height: 1.3;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.35;
     }
 
     .ask-desc {
-      font-size: 11px;
-      color: #c4d2ee;
+      font-size: 12px;
+      color: var(--text-secondary);
       line-height: 1.4;
     }
 
@@ -492,88 +494,223 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 4px 8px;
       font-size: 11px;
-      background: #10182b;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
       padding: 6px 8px;
-      border: 2px solid #243457;
+      color: var(--text-primary);
     }
 
     .ask-meta span {
-      color: var(--text-dim);
+      color: var(--text-muted);
     }
 
-    .ask-path {
-      font-size: 10px;
-      color: #8ee6d8;
-      word-break: break-all;
-      background: #0c1220;
-      padding: 4px 6px;
-      border: 1px solid #223254;
+    .media-inline-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #0e1117;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 6px;
+    }
+
+    .media-inline-box video {
+      width: 100%;
+      max-height: 190px;
+      border-radius: 4px;
+      background: #000;
+      display: block;
+    }
+
+    .media-inline-box img.thumb-preview {
+      width: 100%;
+      max-height: 120px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .ask-hashtags {
+      font-size: 11px;
+      color: #93c5fd;
+      word-break: break-word;
     }
 
     .ask-note {
       width: 100%;
-      font-family: var(--font-pixel);
-      font-size: 11px;
-      padding: 5px 7px;
-      background: #0d1424;
-      color: var(--text-main);
-      border: 2px solid #2c4069;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 5px;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+    }
+
+    .ask-note:focus {
+      outline: none;
+      border-color: var(--accent-gold);
     }
 
     .ask-actions {
       display: flex;
-      gap: 8px;
-      margin-top: 2px;
+      gap: 6px;
     }
 
-    .ask-actions .px-btn {
+    .ask-actions .btn {
       flex: 1;
+      text-align: center;
     }
 
-    /* Feed de Atividades */
-    .feed-list {
-      padding: 8px 10px;
-      max-height: 210px;
-      overflow-y: auto;
+    /* Feed compacto no rodapé da sidebar */
+    .feed-box {
+      height: 148px;
+      flex-shrink: 0;
+      border-top: 1px solid var(--border-subtle);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      background: var(--bg-app);
+    }
+
+    .feed-head {
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-surface);
+    }
+
+    .feed-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
       font-size: 11px;
     }
 
     .feed-item {
-      background: #101728;
-      border-left: 4px solid #3d568a;
-      padding: 6px 8px;
+      padding: 4px 7px;
+      border-radius: 4px;
+      background: var(--bg-surface);
+      border-left: 3px solid var(--border-strong);
       display: flex;
       justify-content: space-between;
       gap: 8px;
+      color: var(--text-secondary);
     }
 
-    .feed-item.ok {
-      border-left-color: var(--ok-green);
+    .feed-item.ok { border-left-color: var(--status-ok); }
+    .feed-item.warn { border-left-color: var(--status-warn); }
+    .feed-item.err { border-left-color: var(--status-danger); }
+
+    /* Modal de Revisão com Player Grande de Vídeo + Thumbnail */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 15, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
     }
 
-    .feed-item.warn {
-      border-left-color: var(--warn-amber);
+    .modal-backdrop.open {
+      display: flex;
     }
 
-    .feed-item.err {
-      border-left-color: var(--danger-red);
+    .modal-card {
+      width: min(920px, 96vw);
+      max-height: 92vh;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 12px 16px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 780px) {
+      .modal-body {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .modal-media {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-media video {
+      width: 100%;
+      max-height: 460px;
+      border-radius: 8px;
+      background: #000;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .modal-media img {
+      width: 100%;
+      max-height: 180px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .modal-details {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-caption {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--text-primary);
     }
 
     .toast {
       position: fixed;
       bottom: 16px;
-      right: 16px;
-      background: #15223d;
-      border: 3px solid var(--ok-green);
-      color: #fff;
-      padding: 10px 14px;
+      left: 16px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--status-ok);
+      border-left-width: 4px;
+      color: var(--text-primary);
+      padding: 9px 14px;
+      border-radius: 6px;
       font-size: 12px;
-      font-weight: 900;
-      box-shadow: 4px 4px 0 #000;
-      z-index: 999;
+      font-weight: 600;
+      z-index: 1200;
       display: none;
     }
   </style>
@@ -582,153 +719,131 @@
   <!-- Barra Superior -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-badge">8-BIT</div>
-      <div>
-        <div class="brand-title">HABBLAUD OFFICE // GAMING MEDIA STUDIO</div>
-        <div class="brand-sub">Leão do Frenético (Valorant) &bull; Rei do ARAM (LoL) &bull; Governança SQLite ao Vivo</div>
-      </div>
+      <span class="brand-tag">HABBLAUD</span>
+      <span class="brand-title">Gaming Media Studio &mdash; Escritório Virtual</span>
     </div>
 
     <div class="top-metrics">
-      <div class="chip">
-        <span id="liveDot" class="dot-live"></span>
-        <span id="liveLabel">ONLINE</span>
+      <div class="pill">
+        <span id="liveDot" class="dot"></span>
+        <span id="liveLabel">Online</span>
       </div>
-      <div class="chip" id="budgetChip">
-        💰 Orçamento: <strong id="budgetText">US$ 0.00 / 25.00</strong>
+      <div class="pill" id="budgetPill">
+        Orçamento: <strong id="budgetText">US$ 0.00 / 25.00</strong>
       </div>
-      <div class="chip">
-        🎬 Clipes: <strong id="clipsTotal">0</strong> &nbsp;|&nbsp; ✂️ Cortes: <strong id="cutsTotal">0</strong>
+      <div class="pill">
+        Clipes: <strong id="clipsTotal">0</strong> &middot; Cortes: <strong id="cutsTotal">0</strong>
       </div>
     </div>
 
     <div class="top-actions">
-      <button class="px-btn warn" id="btnDemoPost" title="Criar ASK de Post de demonstração">⚡ Simular ASK Post</button>
-      <button class="px-btn warn" id="btnDemoMoney" title="Criar ASK Financeiro de demonstração">💰 Simular ASK $</button>
-      <button class="px-btn" id="btnSound" title="Ativar ou silenciar bipes 8-bit">🔊 Som: ON</button>
+      <button class="btn btn-demo" id="btnDemoPost" title="Cria ASK de Post com vídeo real para teste">Simular ASK Post</button>
+      <button class="btn btn-demo" id="btnDemoMoney" title="Cria ASK Financeiro para teste">Simular ASK $</button>
+      <button class="btn" id="btnSound" title="Ativar/silenciar som 8-bit">Som: ON</button>
     </div>
   </header>
 
-  <!-- Barra Piscante de Alerta de ASKs -->
-  <div id="askBanner" class="ask-banner" title="Clique para focar na fila de ASKs">
-    <span>🚨 ATENÇÃO LUCAS!</span>
-    <span id="askBannerText">0 ASKs aguardando aprovação humana!</span>
-    <span>👇 APROVE OU REJEITE NO PAINEL LATERAL</span>
+  <!-- Faixa Piscante de ASKs Pendentes -->
+  <div id="askBanner" class="ask-banner" title="Clique para revisar os ASKs pendentes">
+    <span>ATENÇÃO LUCAS:</span>
+    <span id="askBannerText">0 ASKs aguardando aprovação</span>
+    <span>&rarr; Clique em um bonequinho piscando ou revise no painel ao lado</span>
   </div>
 
-  <!-- Área Principal -->
+  <!-- Área Principal Full-Bleed -->
   <main class="workspace">
-    <!-- Coluna do Escritório Pixel-Art -->
-    <section class="stage-column">
-      <div class="canvas-frame">
-        <div class="canvas-header">
-          <div>
-            <strong>MAPA DO ESCRITÓRIO (CLIQUE NUM BONEQUINHO PARA FILTRAR)</strong>
-            <span id="agentFilterBadge" style="margin-left:8px; color:#ffb800;"></span>
+    <!-- Palco do Escritório Pixel-Art (Ocupa ~72% largura e 100% altura) -->
+    <section class="stage-wrap">
+      <div id="canvasContainer" class="canvas-container">
+        <canvas id="officeCanvas"></canvas>
+      </div>
+
+      <footer class="stage-footer">
+        <div class="channel-inline">
+          <div class="channel-pill">
+            <span class="channel-dot-val"></span>
+            <strong>Leão do Frenético</strong>
+            <span id="valInlineStats">0 clipes &middot; 0 cortes &middot; 0 ASKs</span>
           </div>
-          <div class="legend">
-            <span>🔴/🟡 Piscando = ASK Pendente</span>
-            <span>🟢 Digitando = Trabalhando</span>
-            <span>🎉 Pulo = Aprovado!</span>
+          <div class="channel-pill">
+            <span class="channel-dot-aram"></span>
+            <strong>Rei do ARAM</strong>
+            <span id="aramInlineStats">0 clipes &middot; 0 cortes &middot; 0 ASKs</span>
           </div>
         </div>
-        <canvas id="officeCanvas" width="960" height="540"></canvas>
-      </div>
-
-      <!-- Resumo dos 2 Canais -->
-      <div class="channels-grid">
-        <article class="channel-card valorant">
-          <div class="channel-head">
-            <div>
-              <div class="channel-name">🦁 Leão do Frenético</div>
-              <div class="channel-handle">@leaodofrenetico &bull; Valorant</div>
-            </div>
-            <span class="tag POST_PUBLICACAO" id="valAsksBadge">0 ASKs</span>
-          </div>
-          <div class="channel-stats">
-            <div class="stat-box">
-              <div class="stat-val" id="valClipes">0</div>
-              <div class="stat-lbl">Clipes</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-val" id="valAprovados">0</div>
-              <div class="stat-lbl">Aprovados</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-val" id="valCortes">0</div>
-              <div class="stat-lbl">Cortes</div>
-            </div>
-          </div>
-        </article>
-
-        <article class="channel-card aram">
-          <div class="channel-head">
-            <div>
-              <div class="channel-name">👑 Rei do ARAM</div>
-              <div class="channel-handle">@reidoaram &bull; League of Legends</div>
-            </div>
-            <span class="tag POST_PUBLICACAO" id="aramAsksBadge">0 ASKs</span>
-          </div>
-          <div class="channel-stats">
-            <div class="stat-box">
-              <div class="stat-val" id="aramClipes">0</div>
-              <div class="stat-lbl">Clipes</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-val" id="aramAprovados">0</div>
-              <div class="stat-lbl">Aprovados</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-val" id="aramCortes">0</div>
-              <div class="stat-lbl">Cortes</div>
-            </div>
-          </div>
-        </article>
-      </div>
+        <div>Clique no bonequinho piscando para assistir ao vídeo e aprovar</div>
+      </footer>
     </section>
 
-    <!-- Painel Lateral de ASKs e Feed -->
+    <!-- Painel Lateral de Aprovações & Feed -->
     <aside class="sidebar">
-      <div class="panel">
-        <div class="panel-title-bar">
-          <span>🔔 Fila de ASKs (<span id="pendingCountNum">0</span>)</span>
-          <div class="tabs">
-            <button class="tab-btn active" data-filter="PENDENTE">Pendentes</button>
-            <button class="tab-btn" data-filter="TODOS">Todos</button>
-          </div>
+      <div class="sidebar-header">
+        <div class="sidebar-title">
+          <span>Fila de ASKs</span>
+          <span id="pendingCountBadge" class="count-badge">0</span>
         </div>
-        <div id="asksList" class="asks-list">
-          <div class="empty-state">Conectando ao banco SQLite do estúdio...</div>
+        <div class="tabs">
+          <button class="tab-btn active" data-filter="PENDENTE">Pendentes</button>
+          <button class="tab-btn" data-filter="TODOS">Todos</button>
         </div>
       </div>
 
-      <div class="panel">
-        <div class="panel-title-bar">
-          <span>📡 Heartbeats &amp; Log ao Vivo</span>
-          <span id="lastSyncText" style="font-size:10px; color:#92a4c8;">--:--:--</span>
+      <div id="filterStrip" class="filter-strip">
+        <span id="filterStripText">Filtrando agente</span>
+        <button class="btn" style="padding:2px 7px; font-size:11px;" id="btnClearAgentFilter">Limpar</button>
+      </div>
+
+      <div id="asksList" class="asks-scroll">
+        <div class="empty-state">Conectando ao SQLite do estúdio...</div>
+      </div>
+
+      <div class="feed-box">
+        <div class="feed-head">
+          <span>Heartbeats &amp; Atividades</span>
+          <span id="lastSyncText">--:--:--</span>
         </div>
         <div id="feedList" class="feed-list">
-          <div class="empty-state">Aguardando eventos do estúdio...</div>
+          <div class="empty-state" style="padding:12px;">Aguardando eventos...</div>
         </div>
       </div>
     </aside>
   </main>
 
+  <!-- Modal de Revisão com Player de Vídeo Grande -->
+  <div id="reviewModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+          <span id="modalCatBadge" class="badge POST_PUBLICACAO">POST</span>
+          <strong id="modalTitle" style="font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Revisão de ASK</strong>
+        </div>
+        <button class="btn" id="btnCloseModal">Fechar</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
     // =========================================================================
-    // Estado Global da Interface
+    // Estado Global
     // =========================================================================
+    const WORLD_W = 960;
+    const WORLD_H = 600;
+
     let studioState = null;
     let askFilter = "PENDENTE";
     let selectedAgentFilter = null;
     let soundEnabled = true;
     let previousPendingCount = 0;
-    const celebrationUntil = {}; // { agentId: timestampMs }
+    let lastRenderedAsksSig = "";
+    let activeModalAskUid = null;
+
+    const celebrationUntil = {};
     const confettiParticles = [];
 
-    // Web Audio API 8-bit synth (sem arquivos externos)
+    // Web Audio API 8-bit discreto
     let audioCtx = null;
     function playRetroTone(notes) {
       if (!soundEnabled) return;
@@ -738,14 +853,12 @@
           if (!Ctx) return;
           audioCtx = new Ctx();
         }
-        if (audioCtx.state === "suspended") {
-          audioCtx.resume();
-        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
         let now = audioCtx.currentTime;
         for (const [freq, dur] of notes) {
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
-          osc.type = "square";
+          osc.type = "triangle";
           osc.frequency.setValueAtTime(freq, now);
           gain.gain.setValueAtTime(0.05, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
@@ -753,7 +866,7 @@
           gain.connect(audioCtx.destination);
           osc.start(now);
           osc.stop(now + dur);
-          now += dur * 0.92;
+          now += dur * 0.9;
         }
       } catch (_) {}
     }
@@ -761,125 +874,165 @@
     function showToast(msg, isError = false) {
       const el = document.getElementById("toast");
       el.textContent = msg;
-      el.style.borderColor = isError ? "#ff4655" : "#2ee59d";
+      el.style.borderColor = isError ? "#d93848" : "#2ea06b";
       el.style.display = "block";
       clearTimeout(el._timer);
-      el._timer = setTimeout(() => {
-        el.style.display = "none";
-      }, 3200);
+      el._timer = setTimeout(() => { el.style.display = "none"; }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatCanalLabel(canalId) {
+      if (canalId === "leao_do_frenetico") return "Leão do Frenético (Valorant)";
+      if (canalId === "rei_do_aram") return "Rei do ARAM (LoL)";
+      return "Estúdio / Cofre";
     }
 
     // =========================================================================
-    // Configuração dos 5 Bonequinhos Pixel-Art no Escritório (960x540)
+    // 5 Bonequinhos Pixel-Art (Paleta Aconchegante Estilo Habbo / Stardew)
     // =========================================================================
     const AGENT_VISUALS = {
       ingestor: {
         label: "Ingestor",
         room: "leao_do_frenetico",
-        desk: { x: 132, y: 156 },
+        desk: { x: 132, y: 174 },
         patrol: [
-          { x: 132, y: 156 },
-          { x: 185, y: 205 },
-          { x: 105, y: 220 },
-          { x: 132, y: 156 },
+          { x: 132, y: 174 },
+          { x: 192, y: 230 },
+          { x: 108, y: 245 },
+          { x: 132, y: 174 },
         ],
-        colors: { skin: "#f4c29f", hair: "#2a1d17", shirt: "#f97316", pants: "#1e293b", accent: "#00f5d4" },
+        colors: { skin: "#f2c6a0", hair: "#3b271e", shirt: "#d97736", pants: "#2b3445", accent: "#e9c46a" },
       },
       editor: {
         label: "Diretor Zoeira",
         room: "leao_do_frenetico",
-        desk: { x: 328, y: 156 },
+        desk: { x: 332, y: 174 },
         patrol: [
-          { x: 328, y: 156 },
-          { x: 370, y: 210 },
-          { x: 295, y: 225 },
-          { x: 328, y: 156 },
+          { x: 332, y: 174 },
+          { x: 374, y: 234 },
+          { x: 294, y: 248 },
+          { x: 332, y: 174 },
         ],
-        colors: { skin: "#e8b490", hair: "#ff4655", shirt: "#b91c1c", pants: "#111827", accent: "#ffb800" },
+        colors: { skin: "#e6b692", hair: "#2a1e24", shirt: "#b83b47", pants: "#1e2430", accent: "#f0b653" },
       },
       triador: {
         label: "Triador IA",
         room: "rei_do_aram",
-        desk: { x: 616, y: 156 },
+        desk: { x: 618, y: 174 },
         patrol: [
-          { x: 616, y: 156 },
-          { x: 585, y: 215 },
-          { x: 660, y: 210 },
-          { x: 616, y: 156 },
+          { x: 618, y: 174 },
+          { x: 584, y: 236 },
+          { x: 668, y: 230 },
+          { x: 618, y: 174 },
         ],
-        colors: { skin: "#f5cba7", hair: "#0f172a", shirt: "#0d9488", pants: "#1e3a5f", accent: "#67e8f9" },
+        colors: { skin: "#f4cca8", hair: "#263245", shirt: "#2b8a9c", pants: "#1f2e40", accent: "#9ed8db" },
       },
       brand_copy: {
         label: "Brand & Copy",
         room: "rei_do_aram",
-        desk: { x: 812, y: 156 },
+        desk: { x: 816, y: 174 },
         patrol: [
-          { x: 812, y: 156 },
-          { x: 840, y: 215 },
-          { x: 760, y: 220 },
-          { x: 812, y: 156 },
+          { x: 816, y: 174 },
+          { x: 846, y: 238 },
+          { x: 760, y: 244 },
+          { x: 816, y: 174 },
         ],
-        colors: { skin: "#f3c6a5", hair: "#7e22ce", shirt: "#6d28d9", pants: "#1e1b4b", accent: "#fbbf24" },
+        colors: { skin: "#f0c29e", hair: "#5c346e", shirt: "#6b4c9a", pants: "#26233a", accent: "#e0b354" },
       },
       gatekeeper: {
         label: "Gatekeeper CFO",
         room: "ceo_vault",
-        desk: { x: 478, y: 405 },
+        desk: { x: 480, y: 452 },
         patrol: [
-          { x: 478, y: 405 },
-          { x: 340, y: 430 },
-          { x: 620, y: 430 },
-          { x: 478, y: 405 },
+          { x: 480, y: 452 },
+          { x: 335, y: 482 },
+          { x: 625, y: 482 },
+          { x: 480, y: 452 },
         ],
-        colors: { skin: "#f0c29e", hair: "#475569", shirt: "#1e293b", pants: "#0f172a", accent: "#ffb800" },
+        colors: { skin: "#ecc09b", hair: "#5a6373", shirt: "#2c3545", pants: "#1b212c", accent: "#d4a359" },
       },
     };
 
-    // Estado cinemático de cada bonequinho
     const actorSim = {};
     for (const [id, cfg] of Object.entries(AGENT_VISUALS)) {
       actorSim[id] = {
         x: cfg.desk.x,
         y: cfg.desk.y,
         wpIndex: 0,
-        pauseTimer: 80 + Math.floor(Math.random() * 140),
-        facing: 1,
+        pauseTimer: 80 + Math.floor(Math.random() * 130),
         walking: false,
       };
     }
 
     function triggerCelebration(agentId) {
       const targetId = AGENT_VISUALS[agentId] ? agentId : "gatekeeper";
-      celebrationUntil[targetId] = Date.now() + 4200;
+      celebrationUntil[targetId] = Date.now() + 4000;
       const actor = actorSim[targetId];
       if (actor) {
-        const palette = ["#2ee59d", "#ffb800", "#0ac8b9", "#ff4655", "#ffffff"];
+        const palette = ["#2ea06b", "#e0a94f", "#38bdf8", "#e05a65", "#f3f4f6"];
         for (let i = 0; i < 24; i++) {
           confettiParticles.push({
             x: actor.x + (Math.random() * 20 - 10),
             y: actor.y - 24,
-            vx: (Math.random() - 0.5) * 3.4,
-            vy: -1.8 - Math.random() * 2.6,
+            vx: (Math.random() - 0.5) * 3.2,
+            vy: -1.8 - Math.random() * 2.4,
             color: palette[i % palette.length],
-            life: 60 + Math.floor(Math.random() * 35),
+            life: 60 + Math.floor(Math.random() * 30),
           });
         }
       }
     }
 
     // =========================================================================
-    // Desenho Pixel-Art 8-Bit no HTML5 Canvas
+    // Canvas Responsivo com ResizeObserver (Full-Bleed Nítido)
     // =========================================================================
     const canvas = document.getElementById("officeCanvas");
+    const canvasContainer = document.getElementById("canvasContainer");
     const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
 
+    function resizeCanvasToStage() {
+      const rect = canvasContainer.getBoundingClientRect();
+      const availW = Math.max(320, rect.width - 12);
+      const availH = Math.max(240, rect.height - 12);
+      const aspect = WORLD_W / WORLD_H;
+
+      let cssW = availW;
+      let cssH = availW / aspect;
+      if (cssH > availH) {
+        cssH = availH;
+        cssW = availH * aspect;
+      }
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.style.width = `${Math.floor(cssW)}px`;
+      canvas.style.height = `${Math.floor(cssH)}px`;
+      canvas.width = Math.round(WORLD_W * dpr);
+      canvas.height = Math.round(WORLD_H * dpr);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+    }
+
+    const resizeObserver = new ResizeObserver(resizeCanvasToStage);
+    resizeObserver.observe(canvasContainer);
+    resizeCanvasToStage();
+
+    // =========================================================================
+    // Desenho do Escritório Pixel-Art (Clean, Alto Contraste, Sem Neon)
+    // =========================================================================
     function pxRect(x, y, w, h, color) {
       ctx.fillStyle = color;
       ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
     }
 
-    function drawCheckeredFloor(x, y, w, h, c1, c2, tile = 20) {
+    function drawCheckeredFloor(x, y, w, h, c1, c2, tile = 24) {
       for (let ty = y; ty < y + h; ty += tile) {
         for (let tx = x; tx < x + w; tx += tile) {
           const even = ((Math.floor((tx - x) / tile) + Math.floor((ty - y) / tile)) % 2) === 0;
@@ -888,90 +1041,88 @@
       }
     }
 
-    function drawGamingDesk(x, y, accentColor, tick) {
-      // Mesa pixel-art
-      pxRect(x - 42, y - 34, 84, 24, "#1e293b");
-      pxRect(x - 40, y - 32, 80, 18, "#334155");
-      pxRect(x - 42, y - 10, 84, 4, "#0f172a");
-      // Pernas
-      pxRect(x - 38, y - 6, 6, 12, "#0f172a");
-      pxRect(x + 32, y - 6, 6, 12, "#0f172a");
+    function drawDesk(x, y, screenAccent, tick) {
+      // Mesa de madeira fosca limpa
+      pxRect(x - 46, y - 36, 92, 26, "#4a3b31");
+      pxRect(x - 44, y - 34, 88, 20, "#634f41");
+      pxRect(x - 46, y - 10, 92, 4, "#362b23");
+      pxRect(x - 40, y - 6, 6, 12, "#2b221c");
+      pxRect(x + 34, y - 6, 6, 12, "#2b221c");
 
-      // Monitor duplo brilhante
-      const glow = (Math.floor(tick / 15) % 2 === 0) ? accentColor : "#38bdf8";
-      pxRect(x - 28, y - 48, 26, 18, "#0b1120");
-      pxRect(x - 25, y - 45, 20, 12, glow);
-      pxRect(x - 23, y - 42, 12, 2, "#ffffffaa");
-      pxRect(x - 23, y - 38, 15, 2, "#ffffff66");
+      // Monitor duplo limpo (sem neon borrado)
+      const pulse = Math.floor(tick / 24) % 2 === 0;
+      pxRect(x - 30, y - 52, 28, 20, "#1c222e");
+      pxRect(x - 27, y - 49, 22, 14, "#28354a");
+      pxRect(x - 24, y - 46, 14, 2, screenAccent);
+      pxRect(x - 24, y - 42, 16, 2, pulse ? "#cbd5e1" : "#94a3b8");
+      pxRect(x - 24, y - 38, 10, 2, "#64748b");
 
-      pxRect(x + 2, y - 48, 26, 18, "#0b1120");
-      pxRect(x + 5, y - 45, 20, 12, "#1e3a5f");
-      pxRect(x + 7, y - 42, 14, 2, accentColor);
-      pxRect(x + 7, y - 38, 10, 2, "#ffffff99");
+      pxRect(x + 2, y - 52, 28, 20, "#1c222e");
+      pxRect(x + 5, y - 49, 22, 14, "#243044");
+      pxRect(x + 8, y - 46, 15, 2, "#cbd5e1");
+      pxRect(x + 8, y - 42, 11, 2, screenAccent);
 
-      // Teclado RGB
-      pxRect(x - 14, y - 24, 28, 6, "#0f172a");
-      pxRect(x - 12, y - 22, 24, 2, glow);
+      // Teclado e Mousepad
+      pxRect(x - 16, y - 24, 32, 6, "#1f2533");
+      pxRect(x - 14, y - 22, 28, 2, "#64748b");
 
-      // Gabinete RGB ao lado
-      pxRect(x + 44, y - 34, 14, 26, "#0f172a");
-      pxRect(x + 47, y - 30, 8, 4, glow);
-      pxRect(x + 47, y - 22, 8, 8, (Math.floor(tick / 20) % 2 === 0) ? "#2ee59d" : accentColor);
+      // Torre do PC
+      pxRect(x + 48, y - 36, 15, 28, "#222836");
+      pxRect(x + 51, y - 32, 9, 4, "#333c50");
+      pxRect(x + 51, y - 24, 4, 4, pulse ? "#2ea06b" : screenAccent);
     }
 
     function drawPlant(x, y) {
-      pxRect(x - 8, y, 16, 12, "#9a3412");
-      pxRect(x - 10, y - 3, 20, 4, "#c2410c");
-      pxRect(x - 6, y - 13, 12, 10, "#15803d");
-      pxRect(x - 11, y - 10, 6, 7, "#22c55e");
-      pxRect(x + 5, y - 11, 6, 7, "#22c55e");
-      pxRect(x - 3, y - 18, 6, 6, "#4ade80");
+      pxRect(x - 9, y, 18, 13, "#8f4a2e");
+      pxRect(x - 11, y - 3, 22, 4, "#a85a3a");
+      pxRect(x - 7, y - 14, 14, 11, "#2f6e49");
+      pxRect(x - 12, y - 11, 6, 7, "#3f8c5e");
+      pxRect(x + 6, y - 11, 6, 7, "#3f8c5e");
+      pxRect(x - 4, y - 19, 8, 6, "#55a874");
     }
 
     function drawVault(x, y, tick, hasMoneyAsk) {
-      // Cofre CFO
-      pxRect(x, y, 72, 66, "#334155");
-      pxRect(x + 4, y + 4, 64, 58, "#1e293b");
-      pxRect(x + 8, y + 8, 56, 50, "#475569");
-      // Roda do cofre
-      pxRect(x + 26, y + 22, 20, 20, "#ffb800");
-      pxRect(x + 30, y + 26, 12, 12, "#1e293b");
-      pxRect(x + 34, y + 24, 4, 16, "#ffd166");
-      pxRect(x + 28, y + 30, 16, 4, "#ffd166");
-      // LED de status do cofre
-      const ledColor = hasMoneyAsk
-        ? (Math.floor(tick / 10) % 2 === 0 ? "#ff4655" : "#ffb800")
-        : "#2ee59d";
-      pxRect(x + 54, y + 12, 6, 6, ledColor);
-      // Barras de ouro ao lado
-      pxRect(x + 80, y + 48, 22, 8, "#d97706");
-      pxRect(x + 82, y + 46, 18, 4, "#fbbf24");
-      pxRect(x + 86, y + 40, 16, 6, "#f59e0b");
+      // Cofre de aço escovado
+      pxRect(x, y, 78, 72, "#394150");
+      pxRect(x + 4, y + 4, 70, 64, "#262c38");
+      pxRect(x + 8, y + 8, 62, 56, "#465063");
+      // Volante dourado
+      pxRect(x + 28, y + 25, 22, 22, "#d4a359");
+      pxRect(x + 32, y + 29, 14, 14, "#262c38");
+      pxRect(x + 37, y + 27, 4, 18, "#f0ca86");
+      pxRect(x + 30, y + 34, 18, 4, "#f0ca86");
+      // Indicador
+      const led = hasMoneyAsk
+        ? (Math.floor(tick / 12) % 2 === 0 ? "#dc2626" : "#f59e0b")
+        : "#2ea06b";
+      pxRect(x + 58, y + 13, 6, 6, led);
+      // Barras douradas
+      pxRect(x + 86, y + 54, 24, 8, "#b88635");
+      pxRect(x + 88, y + 52, 20, 4, "#e6b865");
+      pxRect(x + 92, y + 46, 18, 6, "#d4a359");
     }
 
     function drawCoffeeMachine(x, y, tick) {
-      pxRect(x, y, 28, 34, "#475569");
-      pxRect(x + 4, y + 4, 20, 12, "#1e293b");
-      pxRect(x + 10, y + 18, 8, 10, "#92400e");
-      pxRect(x + 12, y + 20, 4, 6, "#f59e0b");
-      // Vapor animado
-      const drift = Math.floor(tick / 12) % 6;
-      pxRect(x + 10, y - 6 - drift, 3, 4, "#cbd5e199");
-      pxRect(x + 16, y - 10 - ((drift + 3) % 6), 3, 4, "#cbd5e166");
+      pxRect(x, y, 30, 36, "#4b5563");
+      pxRect(x + 4, y + 4, 22, 12, "#1f2937");
+      pxRect(x + 11, y + 20, 8, 10, "#7c3f1d");
+      pxRect(x + 13, y + 22, 4, 6, "#d97706");
+      const drift = Math.floor(tick / 14) % 6;
+      pxRect(x + 11, y - 6 - drift, 3, 4, "#d1d5db88");
+      pxRect(x + 17, y - 10 - ((drift + 3) % 6), 3, 4, "#d1d5db55");
     }
 
-    function drawRoomBanner(x, y, w, text, bgColor, borderColor, textColor) {
-      pxRect(x, y, w, 24, borderColor);
-      pxRect(x + 3, y + 3, w - 6, 18, bgColor);
+    function drawRoomHeader(x, y, w, text, bgColor, textColor) {
+      pxRect(x, y, w, 24, "#14171f");
+      pxRect(x + 2, y + 2, w - 4, 20, bgColor);
       ctx.fillStyle = textColor;
-      ctx.font = "bold 12px 'Courier New', monospace";
+      ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(text, x + w / 2, y + 16);
     }
 
     function drawOfficeRooms(tick, state) {
-      // Fundo geral
-      pxRect(0, 0, 960, 540, "#0b1120");
+      pxRect(0, 0, WORLD_W, WORLD_H, "#141821");
 
       const asks = (state && state.asks && state.asks.items) ? state.asks.items : [];
       const roomBlinking = {
@@ -980,89 +1131,87 @@
         ceo_vault: asks.some((a) => a.blinking && a.room_id === "ceo_vault"),
       };
       const hasMoneyAsk = asks.some((a) => a.blinking && a.categoria === "CUSTO_FINANCEIRO");
-      const blinkOn = Math.floor(tick / 14) % 2 === 0;
+      const blinkOn = Math.floor(tick / 16) % 2 === 0;
 
       // -----------------------------------------------------------------
       // SALA 1: LEÃO DO FRENÉTICO (VALORANT) — Topo Esquerda
       // -----------------------------------------------------------------
-      const r1Border = roomBlinking.leao_do_frenetico && blinkOn ? "#ffb800" : "#ff4655";
-      pxRect(14, 14, 456, 250, r1Border);
-      pxRect(18, 18, 448, 46, "#2c121a"); // parede
-      drawCheckeredFloor(18, 64, 448, 196, "#1f1420", "#291826", 22);
-      drawRoomBanner(105, 24, 274, "🦁 SALA LEÃO DO FRENÉTICO (VAL)", "#ff4655", "#ffb800", "#ffffff");
+      const r1Border = roomBlinking.leao_do_frenetico && blinkOn ? "#f59e0b" : "#5e333a";
+      pxRect(12, 12, 460, 282, r1Border);
+      pxRect(16, 16, 452, 48, "#331e24");
+      drawCheckeredFloor(16, 64, 452, 226, "#2a1e24", "#32242b", 24);
+      drawRoomHeader(100, 26, 284, "LEÃO DO FRENÉTICO  •  VALORANT", "#9e333e", "#fff5f5");
 
-      // Props Valorant (Spike / Radianite crate)
-      pxRect(410, 74, 34, 28, "#14532d");
-      pxRect(414, 78, 26, 20, "#22c55e");
-      pxRect(420, 84, 14, 8, "#052e16");
-      drawPlant(42, 232);
+      // Caixa Radianite + Planta
+      pxRect(416, 78, 36, 28, "#244733");
+      pxRect(420, 82, 28, 20, "#356e4d");
+      pxRect(427, 88, 14, 8, "#1b3626");
+      drawPlant(42, 262);
 
-      // Mesas Sala 1
-      drawGamingDesk(132, 156, "#ff4655", tick);
-      drawGamingDesk(328, 156, "#ffb800", tick);
+      drawDesk(132, 174, "#d94854", tick);
+      drawDesk(332, 174, "#d4a359", tick);
 
       // -----------------------------------------------------------------
       // SALA 2: REI DO ARAM (LoL) — Topo Direita
       // -----------------------------------------------------------------
-      const r2Border = roomBlinking.rei_do_aram && blinkOn ? "#ffb800" : "#0ac8b9";
-      pxRect(490, 14, 456, 250, r2Border);
-      pxRect(494, 18, 448, 46, "#0d2438"); // parede gelo
-      drawCheckeredFloor(494, 64, 448, 196, "#0d1f33", "#132942", 22);
-      drawRoomBanner(580, 24, 276, "👑 SALA REI DO ARAM (LoL)", "#0ac8b9", "#c89b3c", "#091428");
+      const r2Border = roomBlinking.rei_do_aram && blinkOn ? "#f59e0b" : "#2f4e63";
+      pxRect(488, 12, 460, 282, r2Border);
+      pxRect(492, 16, 452, 48, "#1b2b3b");
+      drawCheckeredFloor(492, 64, 452, 226, "#1a2634", "#213042", 24);
+      drawRoomHeader(580, 26, 276, "REI DO ARAM  •  LEAGUE OF LEGENDS", "#236c7d", "#f0f9ff");
 
-      // Props ARAM (Cristal de gelo + Poro pixelado)
-      pxRect(512, 74, 18, 26, "#38bdf8");
-      pxRect(516, 70, 10, 8, "#bae6fd");
-      // Poro fofinho no tapete
-      pxRect(900, 224, 22, 16, "#f8fafc");
-      pxRect(904, 220, 4, 4, "#c89b3c");
-      pxRect(914, 220, 4, 4, "#c89b3c");
-      pxRect(906, 228, 3, 3, "#0f172a");
-      pxRect(913, 228, 3, 3, "#0f172a");
-      pxRect(909, 234, 4, 4, "#fb7185");
+      // Cristal Gelo + Poro
+      pxRect(512, 78, 18, 26, "#4d9cb8");
+      pxRect(516, 74, 10, 8, "#93c5d8");
+      pxRect(898, 250, 24, 18, "#e5e7eb");
+      pxRect(902, 246, 4, 4, "#b88635");
+      pxRect(914, 246, 4, 4, "#b88635");
+      pxRect(905, 255, 3, 3, "#1f2937");
+      pxRect(912, 255, 3, 3, "#1f2937");
+      pxRect(908, 261, 4, 4, "#e07a8b");
 
-      // Mesas Sala 2
-      drawGamingDesk(616, 156, "#0ac8b9", tick);
-      drawGamingDesk(812, 156, "#c89b3c", tick);
+      drawDesk(618, 174, "#2b9eb3", tick);
+      drawDesk(816, 174, "#d4a359", tick);
 
       // -----------------------------------------------------------------
       // SALA 3: CEO / APROVAÇÕES & COFRE — Base Larga
       // -----------------------------------------------------------------
-      const r3Border = roomBlinking.ceo_vault && blinkOn ? "#ff4655" : "#c89b3c";
-      pxRect(14, 280, 932, 246, r3Border);
-      pxRect(18, 284, 924, 44, "#1f1b2e"); // parede executiva
-      drawCheckeredFloor(18, 328, 924, 194, "#1b1d2c", "#232538", 24);
-      // Tapete vermelho/dourado CEO
-      pxRect(350, 354, 260, 140, "#4c1d24");
-      pxRect(356, 360, 248, 128, "#7f1d1d");
-      pxRect(362, 366, 236, 116, "#5c171d");
+      const r3Border = roomBlinking.ceo_vault && blinkOn ? "#dc2626" : "#594b36";
+      pxRect(12, 308, 936, 280, r3Border);
+      pxRect(16, 312, 928, 46, "#29231e");
+      drawCheckeredFloor(16, 358, 928, 226, "#25211d", "#2c2722", 26);
 
-      drawRoomBanner(306, 290, 348, "🏦 SALA DO CEO // APROVAÇÕES & COFRE", "#c89b3c", "#fff3c4", "#0b101b");
+      // Tapete executivo
+      pxRect(344, 394, 272, 152, "#452226");
+      pxRect(352, 402, 256, 136, "#5c2c32");
+      pxRect(360, 410, 240, 120, "#4e252a");
 
-      // Portas conectando as salas
-      pxRect(220, 262, 56, 20, "#334155");
-      pxRect(224, 266, 48, 12, "#0f172a");
-      pxRect(684, 262, 56, 20, "#334155");
-      pxRect(688, 266, 48, 12, "#0f172a");
+      drawRoomHeader(304, 322, 352, "SALA DO CEO  •  APROVAÇÕES & COFRE", "#96723b", "#14171f");
 
-      // Cofre à esquerda + Mesa CEO ao centro + Café à direita
-      drawVault(64, 350, tick, hasMoneyAsk);
-      drawGamingDesk(478, 405, "#ffb800", tick);
-      drawCoffeeMachine(860, 342, tick);
-      drawPlant(894, 486);
-      drawPlant(54, 486);
+      // Portas entre salas
+      pxRect(220, 292, 60, 18, "#475569");
+      pxRect(224, 295, 52, 12, "#1c222e");
+      pxRect(680, 292, 60, 18, "#475569");
+      pxRect(684, 295, 52, 12, "#1c222e");
 
-      // Quadro de Status na parede do CEO
+      // Cofre, Mesa CEO, Cafeteira e Plantas
+      drawVault(62, 386, tick, hasMoneyAsk);
+      drawDesk(480, 452, "#d4a359", tick);
+      drawCoffeeMachine(862, 376, tick);
+      drawPlant(900, 544);
+      drawPlant(54, 544);
+
+      // Placa de Status no CEO
       const pendingCount = (state && state.asks) ? state.asks.pending_count : 0;
-      pxRect(680, 288, 230, 34, "#0f172a");
-      pxRect(683, 291, 224, 28, pendingCount > 0 && blinkOn ? "#7f1d1d" : "#111827");
-      ctx.fillStyle = pendingCount > 0 ? "#ffd166" : "#2ee59d";
-      ctx.font = "bold 11px 'Courier New', monospace";
+      pxRect(674, 318, 242, 32, "#14171f");
+      pxRect(677, 321, 236, 26, pendingCount > 0 && blinkOn ? "#8c1d28" : "#1d222d");
+      ctx.fillStyle = pendingCount > 0 ? "#fde68a" : "#9be7c4";
+      ctx.font = "bold 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(
-        pendingCount > 0 ? `ALERTA: ${pendingCount} ASK(S) PENDENTE(S)` : "COFRE SEGURO // 0 ASKS",
+        pendingCount > 0 ? `ALERTA: ${pendingCount} ASK(S) AGUARDANDO` : "COFRE SEGURO  •  0 PENDÊNCIAS",
         795,
-        309
+        338
       );
     }
 
@@ -1078,95 +1227,90 @@
       const c = visual.colors;
 
       // Sombra no chão
-      pxRect(x - 10, sim.y + 10, 20, 5, "#00000066");
+      pxRect(x - 11, sim.y + 11, 22, 5, "#00000055");
 
-      // Destaque se selecionado no filtro
       if (selectedAgentFilter === agentData.id) {
-        pxRect(x - 15, sim.y + 7, 30, 10, "#ffb80055");
+        pxRect(x - 16, sim.y + 8, 32, 10, "#d4a35966");
       }
 
-      // Pernas (animação de caminhada)
+      // Pernas
       const legOffset = sim.walking ? (Math.floor(tick / 6) % 2 === 0 ? 2 : -2) : 0;
-      pxRect(x - 7, y + 2 + legOffset, 5, 10, c.pants);
-      pxRect(x + 2, y + 2 - legOffset, 5, 10, c.pants);
+      pxRect(x - 7, y + 2 + legOffset, 5, 11, c.pants);
+      pxRect(x + 2, y + 2 - legOffset, 5, 11, c.pants);
 
-      // Tronco / Camisa
-      pxRect(x - 9, y - 12, 18, 15, c.shirt);
-      // Detalhe / Gravata ou faixa gamer
-      pxRect(x - 2, y - 10, 4, 11, c.accent);
+      // Tronco
+      pxRect(x - 10, y - 13, 20, 16, c.shirt);
+      pxRect(x - 2, y - 11, 4, 12, c.accent);
 
-      // Braços (digitando quando na mesa ou erguidos comemorando)
+      // Braços
       const typingOffset = (!sim.walking && agentData.status === "WORKING")
         ? (Math.floor(tick / 5) % 2 === 0 ? -2 : 1)
         : 0;
       if (celebrating) {
-        pxRect(x - 14, y - 22, 5, 12, c.shirt);
-        pxRect(x + 9, y - 22, 5, 12, c.shirt);
-        pxRect(x - 14, y - 25, 5, 4, c.skin);
-        pxRect(x + 9, y - 25, 5, 4, c.skin);
+        pxRect(x - 15, y - 24, 5, 12, c.shirt);
+        pxRect(x + 10, y - 24, 5, 12, c.shirt);
+        pxRect(x - 15, y - 27, 5, 4, c.skin);
+        pxRect(x + 10, y - 27, 5, 4, c.skin);
       } else {
-        pxRect(x - 13, y - 10 + typingOffset, 4, 10, c.shirt);
-        pxRect(x + 9, y - 10 - typingOffset, 4, 10, c.shirt);
+        pxRect(x - 14, y - 11 + typingOffset, 4, 11, c.shirt);
+        pxRect(x + 10, y - 11 - typingOffset, 4, 11, c.shirt);
       }
 
       // Cabeça
-      pxRect(x - 8, y - 28, 16, 16, c.skin);
-      // Cabelo / Boné / Headset
-      pxRect(x - 9, y - 31, 18, 6, c.hair);
-      pxRect(x - 9, y - 28, 3, 6, c.hair);
-      pxRect(x + 6, y - 28, 3, 6, c.hair);
-      // Headset accent nos lados
-      pxRect(x - 11, y - 24, 3, 6, c.accent);
-      pxRect(x + 8, y - 24, 3, 6, c.accent);
-
+      pxRect(x - 9, y - 30, 18, 17, c.skin);
+      pxRect(x - 10, y - 33, 20, 6, c.hair);
+      pxRect(x - 10, y - 30, 3, 6, c.hair);
+      pxRect(x + 7, y - 30, 3, 6, c.hair);
+      // Headset
+      pxRect(x - 12, y - 26, 3, 7, c.accent);
+      pxRect(x + 9, y - 26, 3, 7, c.accent);
       // Olhos
-      pxRect(x - 5, y - 22, 3, 3, "#0f172a");
-      pxRect(x + 2, y - 22, 3, 3, "#0f172a");
+      pxRect(x - 5, y - 24, 3, 3, "#14171f");
+      pxRect(x + 2, y - 24, 3, 3, "#14171f");
 
-      // Nome abaixo do bonequinho
-      ctx.font = "bold 10px 'Courier New', monospace";
+      // Nome abaixo do bonequinho (legível, sem neon)
+      ctx.font = "bold 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
-      const labelW = ctx.measureText(visual.label).width + 10;
-      pxRect(x - labelW / 2, sim.y + 17, labelW, 14, "#0b101bdd");
-      ctx.fillStyle = agentData.blinking ? "#ffb800" : "#e2e8f0";
-      ctx.fillText(visual.label, x, sim.y + 27);
+      const labelW = ctx.measureText(visual.label).width + 12;
+      pxRect(x - labelW / 2, sim.y + 18, labelW, 16, "#14171fee");
+      ctx.fillStyle = agentData.blinking ? "#fde68a" : "#e5e7eb";
+      ctx.fillText(visual.label, x, sim.y + 30);
 
       // Balão de Fala ou Balão PISCANTE "! ASK !"
       if (celebrating) {
-        drawBubble(x, y - 42, "🎉 APROVADO! BORA!", "#137a4e", "#5ef2b6", "#ffffff");
+        drawBubble(x, y - 44, "APROVADO!", "#166534", "#86efac", "#ffffff");
       } else if (agentData.blinking) {
-        const flash = Math.floor(tick / 10) % 2 === 0;
+        const flash = Math.floor(tick / 12) % 2 === 0;
         const bg = flash ? "#dc2626" : "#f59e0b";
-        const border = flash ? "#fef08a" : "#ffffff";
-        const fg = flash ? "#ffffff" : "#0b101b";
-        const floatY = Math.round(Math.sin(tick * 0.22) * 3);
+        const border = flash ? "#fef3c7" : "#14171f";
+        const fg = flash ? "#ffffff" : "#14171f";
+        const floatY = Math.round(Math.sin(tick * 0.2) * 3);
         const text = `! ASK (${agentData.pending_asks_count}) !`;
-        drawBubble(x, y - 44 + floatY, text, bg, border, fg);
+        drawBubble(x, y - 46 + floatY, text, bg, border, fg);
       } else if (agentData.speech) {
-        const shortSpeech = agentData.speech.length > 26
-          ? agentData.speech.slice(0, 24) + ".."
+        const shortSpeech = agentData.speech.length > 28
+          ? agentData.speech.slice(0, 26) + "..."
           : agentData.speech;
-        drawBubble(x, y - 40, shortSpeech, "#111b30ee", "#475569", "#cbd5e1");
+        drawBubble(x, y - 42, shortSpeech, "#1b1f2af0", "#3f485e", "#d1d5db");
       }
     }
 
     function drawBubble(cx, cy, text, bg, border, fg) {
-      ctx.font = "bold 10px 'Courier New', monospace";
-      const padX = 7;
-      const w = Math.max(46, Math.ceil(ctx.measureText(text).width) + padX * 2);
-      const h = 18;
-      const x = Math.max(8, Math.min(952 - w, Math.round(cx - w / 2)));
-      const y = Math.max(6, Math.round(cy - h));
+      ctx.font = "bold 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      const padX = 8;
+      const w = Math.max(54, Math.ceil(ctx.measureText(text).width) + padX * 2);
+      const h = 20;
+      const x = Math.max(10, Math.min(WORLD_W - 10 - w, Math.round(cx - w / 2)));
+      const y = Math.max(8, Math.round(cy - h));
 
       pxRect(x - 2, y - 2, w + 4, h + 4, border);
       pxRect(x, y, w, h, bg);
-      // Pontinha do balão
       pxRect(cx - 3, y + h, 6, 4, border);
       pxRect(cx - 2, y + h, 4, 3, bg);
 
       ctx.fillStyle = fg;
       ctx.textAlign = "center";
-      ctx.fillText(text, x + w / 2, y + 12);
+      ctx.fillText(text, x + w / 2, y + 14);
     }
 
     function updateActorsSimulation() {
@@ -1180,7 +1324,6 @@
         const data = agentsById[id];
         const isBlinking = data && data.blinking;
 
-        // Se estiver piscando ASK, fica alerta perto da mesa chamando atenção
         if (isBlinking) {
           const dx = visual.desk.x - sim.x;
           const dy = visual.desk.y - sim.y;
@@ -1211,12 +1354,10 @@
           sim.y = target.y;
           sim.walking = false;
           sim.wpIndex = (sim.wpIndex + 1) % visual.patrol.length;
-          // Pausa mais longa quando volta para a mesa (digitando)
           sim.pauseTimer = sim.wpIndex === 0 ? 180 + Math.floor(Math.random() * 140) : 70 + Math.floor(Math.random() * 90);
         } else {
-          const speed = 1.05;
-          sim.x += (dx / dist) * speed;
-          sim.y += (dy / dist) * speed;
+          sim.x += (dx / dist) * 1.05;
+          sim.y += (dy / dist) * 1.05;
           sim.walking = true;
         }
       }
@@ -1230,9 +1371,7 @@
         p.vy += 0.08;
         p.life -= 1;
         pxRect(p.x, p.y, 4, 4, p.color);
-        if (p.life <= 0) {
-          confettiParticles.splice(i, 1);
-        }
+        if (p.life <= 0) confettiParticles.splice(i, 1);
       }
     }
 
@@ -1242,16 +1381,17 @@
       updateActorsSimulation();
       drawOfficeRooms(animTick, studioState);
 
-      const agents = (studioState && studioState.agents) ? studioState.agents : Object.keys(AGENT_VISUALS).map((id) => ({
-        id,
-        name: AGENT_VISUALS[id].label,
-        status: "IDLE",
-        blinking: false,
-        pending_asks_count: 0,
-        speech: "Conectando...",
-      }));
+      const agents = (studioState && studioState.agents)
+        ? studioState.agents
+        : Object.keys(AGENT_VISUALS).map((id) => ({
+            id,
+            name: AGENT_VISUALS[id].label,
+            status: "IDLE",
+            blinking: false,
+            pending_asks_count: 0,
+            speech: "Conectando...",
+          }));
 
-      // Ordena por Y para sobreposição correta em 2.5D
       const sorted = [...agents].sort((a, b) => (actorSim[a.id]?.y || 0) - (actorSim[b.id]?.y || 0));
       for (const agent of sorted) {
         const visual = AGENT_VISUALS[agent.id];
@@ -1265,45 +1405,132 @@
       requestAnimationFrame(renderLoop);
     }
 
-    // Clique no canvas para selecionar/filtrar bonequinho
+    // Clique no bonequinho: se estiver piscando ASK, abre o Modal com vídeo/detalhes!
     canvas.addEventListener("click", (evt) => {
       const rect = canvas.getBoundingClientRect();
-      const cx = ((evt.clientX - rect.left) / rect.width) * canvas.width;
-      const cy = ((evt.clientY - rect.top) / rect.height) * canvas.height;
+      const cx = ((evt.clientX - rect.left) / rect.width) * WORLD_W;
+      const cy = ((evt.clientY - rect.top) / rect.height) * WORLD_H;
 
       let clickedAgent = null;
       for (const [id, sim] of Object.entries(actorSim)) {
-        if (Math.abs(cx - sim.x) <= 26 && Math.abs(cy - (sim.y - 10)) <= 34) {
+        if (Math.abs(cx - sim.x) <= 30 && Math.abs(cy - (sim.y - 12)) <= 38) {
           clickedAgent = id;
           break;
         }
       }
 
       if (clickedAgent) {
+        const items = (studioState && studioState.asks && studioState.asks.items) ? studioState.asks.items : [];
+        const pendingForAgent = items.find((a) => a.status === "PENDENTE" && a.assigned_agent === clickedAgent);
+        if (pendingForAgent) {
+          openReviewModal(pendingForAgent.ask_uid);
+        }
         selectedAgentFilter = selectedAgentFilter === clickedAgent ? null : clickedAgent;
       } else {
         selectedAgentFilter = null;
       }
-      renderSidebar();
+      renderSidebar(true);
     });
 
     // =========================================================================
-    // Renderização do Painel Lateral e Métricas
+    // Modal de Revisão (Vídeo + Thumb + Legenda + Hashtags + Aprovar/Rejeitar)
     // =========================================================================
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function findAskByUid(askUid) {
+      const items = (studioState && studioState.asks && studioState.asks.items) ? studioState.asks.items : [];
+      return items.find((a) => a.ask_uid === askUid) || null;
     }
 
-    function formatCanalLabel(canalId) {
-      if (canalId === "leao_do_frenetico") return "🦁 Leão do Frenético";
-      if (canalId === "rei_do_aram") return "👑 Rei do ARAM";
-      return "🏦 Estúdio / Cofre";
+    function openReviewModal(askUid) {
+      const ask = findAskByUid(askUid);
+      if (!ask) return;
+      activeModalAskUid = askUid;
+
+      const catBadge = document.getElementById("modalCatBadge");
+      catBadge.className = `badge ${ask.categoria}`;
+      catBadge.textContent = ask.categoria;
+      document.getElementById("modalTitle").textContent = ask.titulo || "Revisão de ASK";
+
+      const payload = ask.payload || {};
+      const legenda = payload.legenda || payload.caption || "";
+      const hashtags = Array.isArray(payload.hashtags) ? payload.hashtags.join(" ") : (payload.hashtags || "");
+      const costNum = Number(ask.custo_estimado_usd || 0);
+      const isPending = ask.status === "PENDENTE";
+
+      let mediaHtml = "";
+      if (ask.has_video && ask.video_url) {
+        mediaHtml += `
+          <video controls preload="metadata" playsinline src="${escapeHtml(ask.video_url)}">
+            Seu navegador não suporta vídeo HTML5.
+          </video>
+        `;
+      } else {
+        mediaHtml += `
+          <div class="empty-state" style="padding:36px 14px;">
+            Nenhum arquivo de vídeo vinculado a este ASK.
+          </div>
+        `;
+      }
+
+      if (ask.has_thumb && ask.thumb_url) {
+        mediaHtml += `
+          <div>
+            <div style="font-size:11px; color:var(--text-secondary); margin-bottom:4px;">Thumbnail:</div>
+            <img src="${escapeHtml(ask.thumb_url)}" alt="Thumbnail do corte" />
+          </div>
+        `;
+      }
+
+      document.getElementById("modalBody").innerHTML = `
+        <div class="modal-media">${mediaHtml}</div>
+        <div class="modal-details">
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="badge ${escapeHtml(ask.status)}">${escapeHtml(ask.status)}</span>
+            <span style="font-size:11px; color:var(--text-secondary);">${escapeHtml(ask.ask_uid)}</span>
+          </div>
+          ${ask.descricao ? `<div class="ask-desc">${escapeHtml(ask.descricao)}</div>` : ""}
+          <div class="ask-meta">
+            <div><span>Canal:</span> ${escapeHtml(formatCanalLabel(ask.canal_id))}</div>
+            <div><span>Plataforma:</span> ${escapeHtml(ask.plataforma || "—")}</div>
+            <div><span>Custo:</span> US$ ${costNum.toFixed(2)}</div>
+            <div><span>Agente:</span> ${escapeHtml(AGENT_VISUALS[ask.assigned_agent]?.label || ask.assigned_agent)}</div>
+          </div>
+          ${legenda ? `<div class="modal-caption"><strong>Legenda:</strong><br/>${escapeHtml(legenda)}</div>` : ""}
+          ${hashtags ? `<div class="ask-hashtags">${escapeHtml(hashtags)}</div>` : ""}
+          ${ask.caminho_midia ? `<div style="font-size:11px; color:var(--text-muted); word-break:break-all;">Arquivo: ${escapeHtml(ask.caminho_midia)}</div>` : ""}
+          ${isPending ? `
+            <input class="ask-note" type="text" id="modalNoteInput" placeholder="Observação opcional (ex: publicar às 19h)..." />
+            <div class="ask-actions" style="margin-top:4px;">
+              <button class="btn btn-approve" onclick="decideAsk('${escapeHtml(ask.ask_uid)}', 'approve', '${escapeHtml(ask.assigned_agent)}', true)">Aprovar</button>
+              <button class="btn btn-reject" onclick="decideAsk('${escapeHtml(ask.ask_uid)}', 'reject', '${escapeHtml(ask.assigned_agent)}', true)">Rejeitar</button>
+            </div>
+          ` : `
+            <div style="font-size:12px; color:var(--text-secondary);">
+              Decidido por <strong>${escapeHtml(ask.decidido_por || "usuario")}</strong> em ${escapeHtml(ask.decidido_em || "—")}
+              ${ask.observacao ? ` — "${escapeHtml(ask.observacao)}"` : ""}
+            </div>
+          `}
+        </div>
+      `;
+
+      document.getElementById("reviewModal").classList.add("open");
     }
 
+    function closeReviewModal() {
+      const modal = document.getElementById("reviewModal");
+      const vid = modal.querySelector("video");
+      if (vid) vid.pause();
+      modal.classList.remove("open");
+      activeModalAskUid = null;
+    }
+
+    document.getElementById("btnCloseModal").addEventListener("click", closeReviewModal);
+    document.getElementById("reviewModal").addEventListener("click", (e) => {
+      if (e.target.id === "reviewModal") closeReviewModal();
+    });
+
+    // =========================================================================
+    // Renderização das Métricas, Fila de ASKs e Feed
+    // =========================================================================
     function renderMetrics() {
       if (!studioState) return;
 
@@ -1311,54 +1538,52 @@
       const spent = Number(b.spent_usd || 0).toFixed(2);
       const limit = Number(b.monthly_limit_usd || 25).toFixed(2);
       document.getElementById("budgetText").textContent = `US$ ${spent} / ${limit} (${b.usage_pct || 0}%)`;
-      document.getElementById("budgetChip").style.borderColor = b.alert_active ? "#ff4655" : "#33456b";
+      document.getElementById("budgetPill").style.borderColor = b.alert_active ? "#d93848" : "#2e3545";
 
       const totals = studioState.totals || {};
       document.getElementById("clipsTotal").textContent = totals.clipes_total || 0;
       document.getElementById("cutsTotal").textContent = totals.cortes_total || 0;
 
-      // Banner piscante de ASKs
       const asks = studioState.asks || {};
       const pending = Number(asks.pending_count || 0);
-      document.getElementById("pendingCountNum").textContent = pending;
+      const badge = document.getElementById("pendingCountBadge");
+      badge.textContent = pending;
+      badge.classList.toggle("has-pending", pending > 0);
+
       const banner = document.getElementById("askBanner");
       if (pending > 0) {
         const cats = asks.counts_by_category || {};
         document.getElementById("askBannerText").textContent =
-          `${pending} ASK(S) PENDENTE(S) — Posts: ${cats.POST_PUBLICACAO || 0} | Dinheiro: ${cats.CUSTO_FINANCEIRO || 0} | Críticos: ${cats.ACAO_CRITICA || 0}`;
+          `${pending} ASK(s) pendente(s) — Posts: ${cats.POST_PUBLICACAO || 0} | Dinheiro: ${cats.CUSTO_FINANCEIRO || 0} | Críticos: ${cats.ACAO_CRITICA || 0}`;
         banner.classList.add("active");
       } else {
         banner.classList.remove("active");
       }
 
-      // Canais
       const val = (studioState.channels || {}).leao_do_frenetico || {};
-      document.getElementById("valClipes").textContent = val.clipes_total || 0;
-      document.getElementById("valAprovados").textContent = val.clipes_aprovados || 0;
-      document.getElementById("valCortes").textContent = val.cortes_total || 0;
-      document.getElementById("valAsksBadge").textContent = `${val.asks_pendentes || 0} ASKs`;
+      document.getElementById("valInlineStats").textContent =
+        `${val.clipes_total || 0} clipes · ${val.cortes_total || 0} cortes · ${val.asks_pendentes || 0} ASKs`;
 
       const aram = (studioState.channels || {}).rei_do_aram || {};
-      document.getElementById("aramClipes").textContent = aram.clipes_total || 0;
-      document.getElementById("aramAprovados").textContent = aram.clipes_aprovados || 0;
-      document.getElementById("aramCortes").textContent = aram.cortes_total || 0;
-      document.getElementById("aramAsksBadge").textContent = `${aram.asks_pendentes || 0} ASKs`;
+      document.getElementById("aramInlineStats").textContent =
+        `${aram.clipes_total || 0} clipes · ${aram.cortes_total || 0} cortes · ${aram.asks_pendentes || 0} ASKs`;
 
-      const hora = new Date().toLocaleTimeString("pt-BR");
-      document.getElementById("lastSyncText").textContent = `Sync ${hora}`;
+      document.getElementById("lastSyncText").textContent = new Date().toLocaleTimeString("pt-BR");
     }
 
-    function renderSidebar() {
+    function renderSidebar(force = false) {
       if (!studioState) return;
 
-      const filterBadge = document.getElementById("agentFilterBadge");
-      filterBadge.textContent = selectedAgentFilter
-        ? `[Filtro: ${AGENT_VISUALS[selectedAgentFilter]?.label || selectedAgentFilter} — clique fora p/ limpar]`
-        : "";
+      const strip = document.getElementById("filterStrip");
+      if (selectedAgentFilter) {
+        document.getElementById("filterStripText").textContent =
+          `Agente: ${AGENT_VISUALS[selectedAgentFilter]?.label || selectedAgentFilter}`;
+        strip.classList.add("active");
+      } else {
+        strip.classList.remove("active");
+      }
 
-      const listEl = document.getElementById("asksList");
       let items = (studioState.asks && studioState.asks.items) ? [...studioState.asks.items] : [];
-
       if (askFilter === "PENDENTE") {
         items = items.filter((a) => a.status === "PENDENTE");
       }
@@ -1366,87 +1591,107 @@
         items = items.filter((a) => a.assigned_agent === selectedAgentFilter);
       }
 
-      if (items.length === 0) {
-        listEl.innerHTML = `
-          <div class="empty-state">
-            ${askFilter === "PENDENTE"
-              ? "✅ Nenhum ASK pendente agora!<br/><br/>Clique em <strong>⚡ Simular ASK Post</strong> ou <strong>💰 Simular ASK $</strong> no topo para testar o bonequinho piscando."
-              : "Nenhum ASK registrado no banco ainda."}
-          </div>
-        `;
-      } else {
-        listEl.innerHTML = items.map((ask) => {
-          const isPending = ask.status === "PENDENTE";
-          const costNum = Number(ask.custo_estimado_usd || 0);
-          const mediaPath = ask.caminho_midia || "";
-          const thumbPath = ask.caminho_thumb || "";
-          return `
-            <div class="ask-card ${isPending ? "blinking" : "resolved"}">
-              <div class="ask-top">
-                <span class="tag ${escapeHtml(ask.categoria)}">${escapeHtml(ask.categoria)}</span>
-                <span class="tag ${escapeHtml(ask.status)}">${escapeHtml(ask.status)}</span>
-              </div>
-              <div class="ask-title">${escapeHtml(ask.titulo)}</div>
-              ${ask.descricao ? `<div class="ask-desc">${escapeHtml(ask.descricao)}</div>` : ""}
-              <div class="ask-meta">
-                <div><span>Canal:</span> ${escapeHtml(formatCanalLabel(ask.canal_id))}</div>
-                <div><span>Plataforma:</span> ${escapeHtml(ask.plataforma || "—")}</div>
-                <div><span>Custo:</span> US$ ${costNum.toFixed(2)}</div>
-                <div><span>Agente:</span> ${escapeHtml(AGENT_VISUALS[ask.assigned_agent]?.label || ask.assigned_agent)}</div>
-              </div>
-              ${mediaPath ? `<div class="ask-path">🎬 Mídia: ${escapeHtml(mediaPath)}</div>` : ""}
-              ${thumbPath ? `<div class="ask-path">🖼️ Thumb: ${escapeHtml(thumbPath)}</div>` : ""}
-              ${isPending ? `
-                <input class="ask-note" type="text" id="note_${escapeHtml(ask.ask_uid)}" placeholder="Observação opcional (ex: publicar às 19h)..." />
-                <div class="ask-actions">
-                  <button class="px-btn approve" onclick="decideAsk('${escapeHtml(ask.ask_uid)}', 'approve', '${escapeHtml(ask.assigned_agent)}')">✅ Aprovar</button>
-                  <button class="px-btn reject" onclick="decideAsk('${escapeHtml(ask.ask_uid)}', 'reject', '${escapeHtml(ask.assigned_agent)}')">❌ Rejeitar</button>
-                </div>
-              ` : `
-                <div style="font-size:10px; color:#92a4c8;">
-                  Decidido por <strong>${escapeHtml(ask.decidido_por || "usuario")}</strong> em ${escapeHtml(ask.decidido_em || "—")}
-                  ${ask.observacao ? ` — "${escapeHtml(ask.observacao)}"` : ""}
-                </div>
-              `}
+      // Evita recriar DOM de <video>/<input> a cada 2s se nada mudou na lista
+      const sig = `${askFilter}|${selectedAgentFilter || ""}|` + items.map((a) => `${a.ask_uid}:${a.status}:${a.video_url}:${a.thumb_url}`).join(",");
+      if (force || sig !== lastRenderedAsksSig) {
+        lastRenderedAsksSig = sig;
+        const listEl = document.getElementById("asksList");
+
+        if (items.length === 0) {
+          listEl.innerHTML = `
+            <div class="empty-state">
+              ${askFilter === "PENDENTE"
+                ? "Nenhum ASK pendente agora.<br/><br/>Clique em <strong>Simular ASK Post</strong> no topo para testar o player de vídeo e o bonequinho piscando."
+                : "Nenhum ASK registrado no banco."}
             </div>
           `;
-        }).join("");
+        } else {
+          listEl.innerHTML = items.map((ask) => {
+            const isPending = ask.status === "PENDENTE";
+            const costNum = Number(ask.custo_estimado_usd || 0);
+            const payload = ask.payload || {};
+            const hashtags = Array.isArray(payload.hashtags) ? payload.hashtags.join(" ") : "";
+
+            let mediaInline = "";
+            if (ask.has_video || ask.has_thumb) {
+              mediaInline = `<div class="media-inline-box">`;
+              if (ask.has_thumb && ask.thumb_url) {
+                mediaInline += `<img class="thumb-preview" src="${escapeHtml(ask.thumb_url)}" alt="Thumbnail" />`;
+              }
+              if (ask.has_video && ask.video_url) {
+                mediaInline += `<video controls preload="metadata" playsinline src="${escapeHtml(ask.video_url)}"></video>`;
+              }
+              mediaInline += `<button class="btn btn-preview" onclick="openReviewModal('${escapeHtml(ask.ask_uid)}')">Expandir Preview &amp; Detalhes</button>`;
+              mediaInline += `</div>`;
+            }
+
+            return `
+              <div class="ask-card ${isPending ? "blinking" : "resolved"}">
+                <div class="ask-row-top">
+                  <span class="badge ${escapeHtml(ask.categoria)}">${escapeHtml(ask.categoria)}</span>
+                  <span class="badge ${escapeHtml(ask.status)}">${escapeHtml(ask.status)}</span>
+                </div>
+                <div class="ask-title">${escapeHtml(ask.titulo)}</div>
+                ${ask.descricao ? `<div class="ask-desc">${escapeHtml(ask.descricao)}</div>` : ""}
+                <div class="ask-meta">
+                  <div><span>Canal:</span> ${escapeHtml(ask.canal_id || "studio")}</div>
+                  <div><span>Plataforma:</span> ${escapeHtml(ask.plataforma || "—")}</div>
+                  <div><span>Custo:</span> US$ ${costNum.toFixed(2)}</div>
+                  <div><span>Agente:</span> ${escapeHtml(AGENT_VISUALS[ask.assigned_agent]?.label || ask.assigned_agent)}</div>
+                </div>
+                ${mediaInline}
+                ${hashtags ? `<div class="ask-hashtags">${escapeHtml(hashtags)}</div>` : ""}
+                ${isPending ? `
+                  <input class="ask-note" type="text" id="note_${escapeHtml(ask.ask_uid)}" placeholder="Observação opcional..." />
+                  <div class="ask-actions">
+                    <button class="btn btn-approve" onclick="decideAsk('${escapeHtml(ask.ask_uid)}', 'approve', '${escapeHtml(ask.assigned_agent)}', false)">Aprovar</button>
+                    <button class="btn btn-reject" onclick="decideAsk('${escapeHtml(ask.ask_uid)}', 'reject', '${escapeHtml(ask.assigned_agent)}', false)">Rejeitar</button>
+                  </div>
+                ` : `
+                  <div style="font-size:11px; color:var(--text-muted);">
+                    Por <strong>${escapeHtml(ask.decidido_por || "usuario")}</strong> em ${escapeHtml(ask.decidido_em || "—")}
+                  </div>
+                `}
+              </div>
+            `;
+          }).join("");
+        }
       }
 
-      // Feed de Heartbeats e Execuções
+      // Atualiza feed de heartbeats/execuções
       const feedEl = document.getElementById("feedList");
       const feedEntries = [];
-      for (const hb of (studioState.heartbeats || []).slice(0, 4)) {
+      for (const hb of (studioState.heartbeats || []).slice(0, 3)) {
         feedEntries.push({
           cls: hb.status === "OK" ? "ok" : "warn",
-          left: `💓 Heartbeat ${hb.ciclo_id}: ${hb.novos_clipes} novos, ${hb.cortes_criados} cortes, ${hb.asks_pendentes} ASKs`,
+          left: `Heartbeat ${hb.ciclo_id}: ${hb.novos_clipes} clipes, ${hb.cortes_criados} cortes`,
           right: (hb.executado_em || "").slice(11, 19),
         });
       }
-      for (const ex of (studioState.recent_executions || []).slice(0, 8)) {
+      for (const ex of (studioState.recent_executions || []).slice(0, 6)) {
         const st = String(ex.status || "").toUpperCase();
         const cls = st.includes("ERRO") || st.includes("REJEIT") ? "err" : (st.includes("BLOQ") ? "warn" : "ok");
         feedEntries.push({
           cls,
-          left: `[${ex.modulo}] ${ex.acao} → ${st}`,
+          left: `${ex.acao} (${ex.status})`,
           right: (ex.iniciado_em || "").slice(11, 19),
         });
       }
 
       if (feedEntries.length === 0) {
-        feedEl.innerHTML = `<div class="empty-state">Nenhuma execução registrada ainda.</div>`;
+        feedEl.innerHTML = `<div class="empty-state" style="padding:10px;">Sem eventos recentes.</div>`;
       } else {
         feedEl.innerHTML = feedEntries.map((f) => `
           <div class="feed-item ${f.cls}">
-            <span>${escapeHtml(f.left)}</span>
-            <span style="color:#92a4c8; white-space:nowrap;">${escapeHtml(f.right)}</span>
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(f.left)}</span>
+            <span style="color:var(--text-muted); white-space:nowrap;">${escapeHtml(f.right)}</span>
           </div>
         `).join("");
       }
     }
 
     // =========================================================================
-    // Comunicação com a API REST (/api/state, approve, reject, demo)
+    // API REST
     // =========================================================================
     async function fetchState() {
       try {
@@ -1456,24 +1701,26 @@
 
         const newPending = Number((data.asks && data.asks.pending_count) || 0);
         if (studioState !== null && newPending > previousPendingCount) {
-          playRetroTone([[660, 0.09], [880, 0.12], [660, 0.09], [990, 0.14]]);
+          playRetroTone([[660, 0.08], [880, 0.11]]);
         }
         previousPendingCount = newPending;
         studioState = data;
 
-        document.getElementById("liveDot").className = "dot-live";
-        document.getElementById("liveLabel").textContent = "ONLINE";
+        document.getElementById("liveDot").className = "dot";
+        document.getElementById("liveLabel").textContent = "Online";
 
         renderMetrics();
-        renderSidebar();
-      } catch (err) {
-        document.getElementById("liveDot").className = "dot-live dot-offline";
-        document.getElementById("liveLabel").textContent = "OFFLINE";
+        renderSidebar(false);
+      } catch (_) {
+        document.getElementById("liveDot").className = "dot offline";
+        document.getElementById("liveLabel").textContent = "Offline";
       }
     }
 
-    async function decideAsk(askUid, action, assignedAgent) {
-      const noteInput = document.getElementById(`note_${askUid}`);
+    async function decideAsk(askUid, action, assignedAgent, fromModal = false) {
+      const noteInput = fromModal
+        ? document.getElementById("modalNoteInput")
+        : document.getElementById(`note_${askUid}`);
       const observacao = noteInput ? noteInput.value.trim() : "";
 
       try {
@@ -1491,18 +1738,21 @@
           studioState = data.state;
           previousPendingCount = Number((data.state.asks && data.state.asks.pending_count) || 0);
         }
+        if (fromModal || activeModalAskUid === askUid) {
+          closeReviewModal();
+        }
         if (action === "approve") {
           triggerCelebration(assignedAgent);
-          playRetroTone([[523, 0.08], [659, 0.08], [784, 0.09], [1046, 0.18]]);
-          showToast(`✅ ASK ${askUid} APROVADO e salvo no SQLite!`);
+          playRetroTone([[523, 0.08], [659, 0.08], [784, 0.12]]);
+          showToast(`ASK ${askUid} aprovado e registrado no SQLite.`);
         } else {
-          playRetroTone([[330, 0.1], [247, 0.16]]);
-          showToast(`❌ ASK ${askUid} REJEITADO e bloqueado.`);
+          playRetroTone([[330, 0.09], [247, 0.14]]);
+          showToast(`ASK ${askUid} rejeitado.`);
         }
         renderMetrics();
-        renderSidebar();
-      } catch (err) {
-        showToast("Erro de comunicação com o servidor Habblaud.", true);
+        renderSidebar(true);
+      } catch (_) {
+        showToast("Erro de comunicação com o servidor.", true);
       }
     }
 
@@ -1523,13 +1773,14 @@
           previousPendingCount = Number((data.state.asks && data.state.asks.pending_count) || 0);
         }
         askFilter = "PENDENTE";
+        selectedAgentFilter = null;
         updateFilterButtons();
-        playRetroTone([[740, 0.08], [988, 0.12]]);
-        showToast(`⚡ ASK Demo (${categoria}) criado! Olhe o bonequinho piscando!`);
+        playRetroTone([[740, 0.07], [988, 0.1]]);
+        showToast(`ASK Demo (${categoria}) criado!`);
         renderMetrics();
-        renderSidebar();
-      } catch (err) {
-        showToast("Erro ao disparar ASK de demonstração.", true);
+        renderSidebar(true);
+      } catch (_) {
+        showToast("Erro ao criar ASK demo.", true);
       }
     }
 
@@ -1544,8 +1795,13 @@
       btn.addEventListener("click", () => {
         askFilter = btn.dataset.filter;
         updateFilterButtons();
-        renderSidebar();
+        renderSidebar(true);
       });
+    });
+
+    document.getElementById("btnClearAgentFilter").addEventListener("click", () => {
+      selectedAgentFilter = null;
+      renderSidebar(true);
     });
 
     document.getElementById("btnDemoPost").addEventListener("click", () => triggerDemoAsk("POST_PUBLICACAO"));
@@ -1553,15 +1809,17 @@
 
     document.getElementById("btnSound").addEventListener("click", (e) => {
       soundEnabled = !soundEnabled;
-      e.target.textContent = soundEnabled ? "🔊 Som: ON" : "🔇 Som: OFF";
+      e.target.textContent = soundEnabled ? "Som: ON" : "Som: OFF";
     });
 
     document.getElementById("askBanner").addEventListener("click", () => {
       askFilter = "PENDENTE";
       selectedAgentFilter = null;
       updateFilterButtons();
-      renderSidebar();
-      document.getElementById("asksList").scrollIntoView({ behavior: "smooth" });
+      renderSidebar(true);
+      const items = (studioState && studioState.asks && studioState.asks.items) ? studioState.asks.items : [];
+      const firstPending = items.find((a) => a.status === "PENDENTE");
+      if (firstPending) openReviewModal(firstPending.ask_uid);
     });
 
     // Inicialização

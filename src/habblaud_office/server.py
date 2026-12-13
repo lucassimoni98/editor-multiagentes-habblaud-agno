@@ -1,18 +1,22 @@
 """Servidor HTTP leve em Python puro para o Escritório Virtual Habblaud.
 
 Fornece:
-- ``GET /`` -> interface pixel-art 8-bit (`office.html`)
+- ``GET /`` -> interface pixel-art 8-bit full-bleed (`office.html`)
 - ``GET /api/health`` -> verificação de saúde do servidor
 - ``GET /api/state`` -> estado ao vivo do estúdio, agentes, canais, orçamento e ASKs
+- ``GET /api/media/video?path=<caminho>`` -> streaming seguro de vídeo com HTTP ``Range`` (206)
+- ``GET /api/media/thumb?path=<caminho>`` -> entrega segura de thumbnail (PNG/JPG/WEBP)
 - ``POST /api/asks/<ask_uid>/approve`` -> aprova ASK no SQLite e exporta Excel
 - ``POST /api/asks/<ask_uid>/reject`` -> rejeita ASK no SQLite e exporta Excel
-- ``POST /api/asks/demo`` -> gera ASK de demonstração para teste visual imediato
+- ``POST /api/asks/demo`` -> gera ASK de demonstração (vinculando vídeo real se disponível)
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import mimetypes
+import re
 import sys
 import threading
 import urllib.parse
@@ -20,13 +24,18 @@ from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from src.orchestrator.approvals import ApprovalManager, CATEGORIAS_ASK, carregar_config_canais
-from src.storage.logger_db import StudioLoggerDB, agora_iso
+from src.storage.logger_db import StudioLoggerDB, agora_iso, resolver_raiz_projeto
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 4747
+
+VIDEO_EXTENSIONS = {".mp4", ".mov", ".m4v", ".webm", ".mkv"}
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+STREAM_CHUNK_SIZE = 65536
+_RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
 
 # Metadados dos 5 agentes do escritório virtual
 AGENTES_DEFINICAO: List[Dict[str, str]] = [
@@ -75,15 +84,16 @@ DEMO_ASKS_CATALOG: List[Dict[str, Any]] = [
         "plataforma": "tiktok",
         "titulo": "O cara deu RAGE no modo FRENÉTICO 😂 | Clutch 1v4 de Sheriff",
         "descricao": (
-            "Corte 9:16 (28s) pronto com zoom no chat e legenda destacada. "
-            "Aguardando aprovação humana para publicar no TikTok @leaodofrenetico."
+            "Corte 9:16 pronto com zoom no chat e legenda destacada. "
+            "Assista ao preview antes de aprovar a publicação no TikTok @leaodofrenetico."
         ),
         "custo_estimado_usd": 0.0,
-        "caminho_midia": "output/leao_do_frenetico/tiktok/leao_do_frenetico_tiktok_demo_001.mp4",
-        "caminho_thumb": "output/leao_do_frenetico/tiktok/leao_do_frenetico_tiktok_demo_001_thumb.png",
+        "caminho_midia": "",
+        "caminho_thumb": "",
         "payload": {
             "demo": True,
             "score_zoeira": 94,
+            "legenda": "O cara tiltou no modo que ninguém leva a sério 😂🦁 #valorantbr #leaodofrenetico",
             "hashtags": ["#valorant", "#valorantbr", "#leaodofrenetico", "#frenetico"],
         },
     },
@@ -111,15 +121,16 @@ DEMO_ASKS_CATALOG: List[Dict[str, Any]] = [
         "plataforma": "youtube_shorts",
         "titulo": "Build proibida + zoeira no all-chat do ARAM 👑💀",
         "descricao": (
-            "Corte vertical (24s) de pentakill roubado na ponte do ARAM com reação no chat. "
-            "Pronto para publicação no YouTube Shorts @reidoaram."
+            "Corte vertical de jogada absurda na ponte do ARAM com reação no all-chat. "
+            "Assista ao vídeo antes de liberar no YouTube Shorts @reidoaram."
         ),
         "custo_estimado_usd": 0.0,
-        "caminho_midia": "output/rei_do_aram/youtube_shorts/rei_do_aram_shorts_demo_002.mp4",
-        "caminho_thumb": "output/rei_do_aram/youtube_shorts/rei_do_aram_shorts_demo_002_thumb.png",
+        "caminho_midia": "",
+        "caminho_thumb": "",
         "payload": {
             "demo": True,
             "score_zoeira": 91,
+            "legenda": "A coroa é no gelo, a zoeira é no all-chat 👑❄️ #aram #reidoaram",
             "hashtags": ["#leagueoflegends", "#aram", "#reidoaram", "#shorts"],
         },
     },
@@ -133,7 +144,7 @@ DEMO_ASKS_CATALOG: List[Dict[str, Any]] = [
             "para liberar 8.4 GB em disco. Requer aprovação explícita."
         ),
         "custo_estimado_usd": 0.0,
-        "caminho_midia": "input/processed/",
+        "caminho_midia": "",
         "caminho_thumb": "",
         "payload": {
             "demo": True,
@@ -155,6 +166,163 @@ def _resolver_caminho_html() -> Path:
         if candidato_bundle.exists():
             return candidato_bundle
     return candidato_local
+
+
+def _obter_raizes_midia_permitidas(raiz_projeto: Optional[Path] = None) -> List[Path]:
+    """Retorna os diretórios estritamente permitidos para servir vídeo/thumbnail."""
+    raiz = (raiz_projeto or resolver_raiz_projeto()).resolve()
+    return [
+        (raiz / "output").resolve(),
+        (raiz / "data" / "raw_clips").resolve(),
+    ]
+
+
+def _esta_dentro_de(caminho: Path, raiz: Path) -> bool:
+    """Verifica se `caminho` está contido em `raiz` (compatível com Python 3.9+)."""
+    try:
+        caminho.relative_to(raiz)
+        return True
+    except ValueError:
+        return False
+
+
+def _validar_caminho_midia(
+    raw_path: str,
+    raiz_projeto: Optional[Path] = None,
+    allowed_roots: Optional[Sequence[Path]] = None,
+) -> Tuple[Optional[Path], Optional[int], str]:
+    """Valida um caminho de mídia estritamente dentro de `output/` ou `data/raw_clips/`.
+
+    Returns:
+        Tupla ``(caminho_resolvido, status_erro, mensagem_erro)``.
+        Em caso de sucesso, ``status_erro`` é ``None``.
+        Para caminhos fora das raízes permitidas, retorna ``403`` (Forbidden).
+        Para arquivos inexistentes dentro das raízes permitidas, retorna ``404`` (Not Found).
+    """
+    texto = (raw_path or "").strip()
+    if not texto:
+        return None, HTTPStatus.BAD_REQUEST, "Parâmetro 'path' é obrigatório."
+
+    raiz = (raiz_projeto or resolver_raiz_projeto()).resolve()
+    raizes = [Path(r).resolve() for r in (allowed_roots or _obter_raizes_midia_permitidas(raiz))]
+
+    candidato = Path(texto)
+    if not candidato.is_absolute():
+        candidato = raiz / candidato
+
+    try:
+        resolvido = candidato.resolve()
+    except OSError:
+        return None, HTTPStatus.FORBIDDEN, "Caminho de mídia inválido."
+
+    if not any(_esta_dentro_de(resolvido, r) for r in raizes):
+        return (
+            None,
+            HTTPStatus.FORBIDDEN,
+            "Acesso negado: caminho fora dos diretórios permitidos (output/ ou data/raw_clips/).",
+        )
+
+    if not resolvido.exists() or not resolvido.is_file():
+        return None, HTTPStatus.NOT_FOUND, "Arquivo de mídia não encontrado."
+
+    return resolvido, None, ""
+
+
+def _parse_range_header(range_header: str, file_size: int) -> Optional[Tuple[int, int]]:
+    """Interpreta header HTTP ``Range: bytes=...`` retornando ``(start, end)`` inclusivo."""
+    if not range_header or file_size <= 0:
+        return None
+    valor = range_header.strip()
+    match = _RANGE_RE.match(valor)
+    if not match:
+        return None
+
+    start_s, end_s = match.group(1), match.group(2)
+    if not start_s and not end_s:
+        return None
+
+    if not start_s:
+        # Suffix range: bytes=-500 -> últimos 500 bytes
+        suffix_len = int(end_s)
+        if suffix_len <= 0:
+            return None
+        start = max(0, file_size - suffix_len)
+        end = file_size - 1
+        return start, end
+
+    start = int(start_s)
+    end = int(end_s) if end_s else file_size - 1
+    if start >= file_size or start < 0 or end < start:
+        return None
+    end = min(end, file_size - 1)
+    return start, end
+
+
+def _encontrar_midia_demo_real(
+    canal_id: str,
+    raiz_projeto: Optional[Path] = None,
+) -> Tuple[str, str]:
+    """Localiza um vídeo real (e opcionalmente thumb) em `output/` ou `data/raw_clips/`.
+
+    Retorna caminhos relativos à raiz do projeto em formato POSIX para facilitar
+    o preview imediato no player ``<video controls>`` ao testar ASKs demo.
+    """
+    raiz = (raiz_projeto or resolver_raiz_projeto()).resolve()
+    output_dir = raiz / "output"
+    raw_dir = raiz / "data" / "raw_clips"
+
+    video_encontrado: Optional[Path] = None
+    thumb_encontrada: Optional[Path] = None
+
+    # 1. Prioriza vídeos prontos em output/<canal_id>/ e depois qualquer vídeo em output/
+    if output_dir.exists():
+        pastas_busca = [output_dir / canal_id, output_dir] if canal_id else [output_dir]
+        for pasta in pastas_busca:
+            if not pasta.exists():
+                continue
+            for arq in sorted(pasta.rglob("*")):
+                if not arq.is_file():
+                    continue
+                suf = arq.suffix.lower()
+                if video_encontrado is None and suf in VIDEO_EXTENSIONS:
+                    video_encontrado = arq
+                if thumb_encontrada is None and suf in IMAGE_EXTENSIONS:
+                    thumb_encontrada = arq
+            if video_encontrado is not None:
+                break
+
+    # 2. Fallback para clipes reais em data/raw_clips/ (filtrando pelo jogo do canal se possível)
+    if video_encontrado is None and raw_dir.exists():
+        videos_raw = [
+            arq
+            for arq in sorted(raw_dir.rglob("*"))
+            if arq.is_file() and arq.suffix.lower() in VIDEO_EXTENSIONS
+        ]
+        if videos_raw:
+            palavras_canal = (
+                ("valorant", "frenetico", "leao")
+                if canal_id == "leao_do_frenetico"
+                else ("league", "lol", "aram")
+                if canal_id == "rei_do_aram"
+                else ()
+            )
+            for arq in videos_raw:
+                nome_low = arq.name.lower()
+                if any(p in nome_low for p in palavras_canal):
+                    video_encontrado = arq
+                    break
+            if video_encontrado is None:
+                video_encontrado = videos_raw[0]
+
+    def _rel(p: Optional[Path]) -> str:
+        if p is None:
+            return ""
+        try:
+            return p.resolve().relative_to(raiz).as_posix()
+        except ValueError:
+            return str(p)
+
+    return _rel(video_encontrado), _rel(thumb_encontrada)
 
 
 def _parse_iso_datetime(valor: Optional[str]) -> Optional[datetime]:
@@ -319,7 +487,7 @@ def _montar_estado_agentes(
                 speech = f"! ASK $ ! Aprovar US$ {custo:.2f}?"
             elif cat == "POST_PUBLICACAO":
                 plat = str(primeiro.get("plataforma") or "rede").upper()
-                speech = f"! ASK POST ! Liberar {plat}?"
+                speech = f"! ASK POST ! Ver vídeo ({plat})!"
             else:
                 speech = "! ASK CRÍTICO ! Precisa do seu OK!"
 
@@ -344,8 +512,12 @@ def _montar_estado_agentes(
 def build_office_state(
     logger_db: StudioLoggerDB,
     approval_manager: ApprovalManager,
+    raiz_projeto: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Monta o snapshot completo em tempo real do Escritório Virtual Habblaud."""
+    raiz = (raiz_projeto or resolver_raiz_projeto()).resolve()
+    raizes_midia = _obter_raizes_midia_permitidas(raiz)
+
     config_canais = carregar_config_canais(approval_manager.config_path)
     governance = approval_manager.recarregar_config()
 
@@ -362,6 +534,33 @@ def build_office_state(
         copia["blinking"] = is_pending
         copia["assigned_agent"] = _mapear_ask_para_agente(copia)
         copia["room_id"] = _mapear_ask_para_sala(copia)
+
+        caminho_midia = str(copia.get("caminho_midia") or "").strip()
+        caminho_thumb = str(copia.get("caminho_thumb") or "").strip()
+
+        video_ok, _, _ = (
+            _validar_caminho_midia(caminho_midia, raiz_projeto=raiz, allowed_roots=raizes_midia)
+            if caminho_midia
+            else (None, 404, "")
+        )
+        thumb_ok, _, _ = (
+            _validar_caminho_midia(caminho_thumb, raiz_projeto=raiz, allowed_roots=raizes_midia)
+            if caminho_thumb
+            else (None, 404, "")
+        )
+
+        copia["has_video"] = bool(video_ok and video_ok.suffix.lower() in VIDEO_EXTENSIONS)
+        copia["has_thumb"] = bool(thumb_ok and thumb_ok.suffix.lower() in IMAGE_EXTENSIONS)
+        copia["video_url"] = (
+            f"/api/media/video?path={urllib.parse.quote(caminho_midia)}"
+            if copia["has_video"]
+            else ""
+        )
+        copia["thumb_url"] = (
+            f"/api/media/thumb?path={urllib.parse.quote(caminho_thumb)}"
+            if copia["has_thumb"]
+            else ""
+        )
         asks_enriquecidos.append(copia)
 
     # Garante pendentes primeiro, preservando ordem mais recente dentro de cada grupo
@@ -437,17 +636,20 @@ class _HabblaudHTTPServer(ThreadingHTTPServer):
         logger_db: StudioLoggerDB,
         approval_manager: ApprovalManager,
         html_path: Path,
+        project_root: Optional[Path] = None,
     ) -> None:
         self.logger_db = logger_db
         self.approval_manager = approval_manager
         self.html_path = html_path
+        self.project_root = (project_root or resolver_raiz_projeto()).resolve()
+        self.allowed_media_roots = _obter_raizes_midia_permitidas(self.project_root)
         self.write_lock = threading.Lock()
         self.demo_counter = 0
         super().__init__(server_address, _HabblaudRequestHandler)
 
 
 class _HabblaudRequestHandler(BaseHTTPRequestHandler):
-    """Handler HTTP para a interface pixel-art e API REST do Habblaud."""
+    """Handler HTTP para a interface pixel-art, mídia com Range e API REST do Habblaud."""
 
     server: _HabblaudHTTPServer
 
@@ -486,15 +688,104 @@ class _HabblaudRequestHandler(BaseHTTPRequestHandler):
         except (UnicodeDecodeError, json.JSONDecodeError):
             return {}
 
+    def _serve_video(self, query_params: Dict[str, List[str]]) -> None:
+        raw_path = (query_params.get("path") or [""])[0]
+        arquivo, erro_status, erro_msg = _validar_caminho_midia(
+            raw_path,
+            raiz_projeto=self.server.project_root,
+            allowed_roots=self.server.allowed_media_roots,
+        )
+        if erro_status is not None or arquivo is None:
+            self._send_json({"ok": False, "error": erro_msg}, status=erro_status or 404)
+            return
+
+        file_size = arquivo.stat().st_size
+        mime_type, _ = mimetypes.guess_type(str(arquivo))
+        if not mime_type or not mime_type.startswith("video/"):
+            mime_type = "video/mp4"
+
+        range_header = self.headers.get("Range")
+        if range_header:
+            parsed = _parse_range_header(range_header, file_size)
+            if parsed is None:
+                self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                self.send_header("Content-Range", f"bytes */{file_size}")
+                self.send_header("Accept-Ranges", "bytes")
+                self.end_headers()
+                return
+
+            start, end = parsed
+            chunk_total = end - start + 1
+            self.send_response(HTTPStatus.PARTIAL_CONTENT)
+            self.send_header("Content-Type", mime_type)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
+            self.send_header("Content-Length", str(chunk_total))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self._stream_file_range(arquivo, start, chunk_total)
+            return
+
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", mime_type)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(file_size))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self._stream_file_range(arquivo, 0, file_size)
+
+    def _stream_file_range(self, arquivo: Path, offset: int, remaining: int) -> None:
+        try:
+            with arquivo.open("rb") as fh:
+                fh.seek(offset)
+                restante = remaining
+                while restante > 0:
+                    bloco = fh.read(min(STREAM_CHUNK_SIZE, restante))
+                    if not bloco:
+                        break
+                    self.wfile.write(bloco)
+                    restante -= len(bloco)
+        except (BrokenPipeError, ConnectionResetError):
+            # Cliente/navegador cancelou o Range durante seek — comportamento normal
+            return
+
+    def _serve_thumb(self, query_params: Dict[str, List[str]]) -> None:
+        raw_path = (query_params.get("path") or [""])[0]
+        arquivo, erro_status, erro_msg = _validar_caminho_midia(
+            raw_path,
+            raiz_projeto=self.server.project_root,
+            allowed_roots=self.server.allowed_media_roots,
+        )
+        if erro_status is not None or arquivo is None:
+            self._send_json({"ok": False, "error": erro_msg}, status=erro_status or 404)
+            return
+
+        mime_type, _ = mimetypes.guess_type(str(arquivo))
+        if not mime_type or not mime_type.startswith("image/"):
+            mime_type = "image/png"
+
+        dados = arquivo.read_bytes()
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", mime_type)
+        self.send_header("Content-Length", str(len(dados)))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        try:
+            self.wfile.write(dados)
+        except (BrokenPipeError, ConnectionResetError):
+            return
+
     def do_OPTIONS(self) -> None:
         self.send_response(HTTPStatus.NO_CONTENT)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Range")
         self.end_headers()
 
     def do_GET(self) -> None:
-        caminho = urllib.parse.urlparse(self.path).path
+        parsed = urllib.parse.urlparse(self.path)
+        caminho = parsed.path
+        query_params = urllib.parse.parse_qs(parsed.query)
 
         if caminho in ("/", "/index.html"):
             if not self.server.html_path.exists():
@@ -521,6 +812,7 @@ class _HabblaudRequestHandler(BaseHTTPRequestHandler):
                 estado = build_office_state(
                     logger_db=self.server.logger_db,
                     approval_manager=self.server.approval_manager,
+                    raiz_projeto=self.server.project_root,
                 )
                 self._send_json(estado)
             except Exception as exc:
@@ -528,6 +820,14 @@ class _HabblaudRequestHandler(BaseHTTPRequestHandler):
                     {"ok": False, "error": f"Falha ao montar estado: {exc}"},
                     status=HTTPStatus.INTERNAL_SERVER_ERROR,
                 )
+            return
+
+        if caminho == "/api/media/video":
+            self._serve_video(query_params)
+            return
+
+        if caminho == "/api/media/thumb":
+            self._serve_thumb(query_params)
             return
 
         self._send_json(
@@ -576,6 +876,18 @@ class _HabblaudRequestHandler(BaseHTTPRequestHandler):
             self.server.demo_counter += 1
             numero = self.server.demo_counter
 
+            caminho_midia = modelo["caminho_midia"]
+            caminho_thumb = modelo["caminho_thumb"]
+            if modelo["categoria"] == "POST_PUBLICACAO":
+                video_real, thumb_real = _encontrar_midia_demo_real(
+                    canal_id=modelo["canal_id"],
+                    raiz_projeto=self.server.project_root,
+                )
+                if video_real:
+                    caminho_midia = video_real
+                if thumb_real:
+                    caminho_thumb = thumb_real
+
             ask_criado = self.server.approval_manager.solicitar_aprovacao(
                 categoria=modelo["categoria"],
                 titulo=f"{modelo['titulo']} [Demo #{numero}]",
@@ -584,13 +896,14 @@ class _HabblaudRequestHandler(BaseHTTPRequestHandler):
                 plataforma=modelo["plataforma"],
                 custo_estimado_usd=float(modelo["custo_estimado_usd"]),
                 payload=dict(modelo["payload"]),
-                caminho_midia=modelo["caminho_midia"],
-                caminho_thumb=modelo["caminho_thumb"],
+                caminho_midia=caminho_midia,
+                caminho_thumb=caminho_thumb,
                 deduplicar=False,
             )
             estado = build_office_state(
                 logger_db=self.server.logger_db,
                 approval_manager=self.server.approval_manager,
+                raiz_projeto=self.server.project_root,
             )
 
         self._send_json(
@@ -636,6 +949,7 @@ class _HabblaudRequestHandler(BaseHTTPRequestHandler):
             estado = build_office_state(
                 logger_db=self.server.logger_db,
                 approval_manager=self.server.approval_manager,
+                raiz_projeto=self.server.project_root,
             )
 
         self._send_json({"ok": True, "ask": ask_atualizado, "state": estado})
@@ -649,12 +963,14 @@ class HabblaudOfficeServer:
         host: str = DEFAULT_HOST,
         port: int = DEFAULT_PORT,
         logger_db: Optional[StudioLoggerDB] = None,
+        project_root: Optional[Path] = None,
     ) -> None:
         self.host = host
         self.port = int(port)
         self.logger_db = logger_db or StudioLoggerDB()
         self.approval_manager = ApprovalManager(db=self.logger_db)
         self.html_path = _resolver_caminho_html()
+        self.project_root = (project_root or resolver_raiz_projeto()).resolve()
         self._httpd: Optional[_HabblaudHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
 
@@ -671,6 +987,7 @@ class HabblaudOfficeServer:
             logger_db=self.logger_db,
             approval_manager=self.approval_manager,
             html_path=self.html_path,
+            project_root=self.project_root,
         )
         self.port = int(self._httpd.server_address[1])
 
