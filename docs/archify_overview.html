@@ -1,27 +1,40 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Archify — Gaming Media Studio (Leão do Frenético & Rei do ARAM)</title>
+  <title>System Design — Editor Multiagentes (Habblaud &amp; Agno)</title>
   <style>
     :root {
-      --bg: #0b101b;
-      --bg-grid: rgba(148, 163, 184, 0.06);
-      --panel: #111827;
-      --panel-2: #162033;
-      --border: #26344d;
+      --bg: #0b1120;
+      --dot: rgba(148, 163, 184, 0.22);
+      --topbar: rgba(15, 23, 42, 0.92);
+      --surface: #111b2e;
+      --surface-2: #17243c;
+      --border: #263652;
       --text: #f1f5f9;
       --muted: #94a3b8;
-      --val-red: #ff4655;
-      --val-gold: #ffb800;
-      --lol-cyan: #0ac8b9;
-      --lol-gold: #c89b3c;
-      --agno-purple: #a855f7;
-      --safe-green: #22c55e;
-      --ask-red: #ef4444;
-      --ask-amber: #f59e0b;
-      --shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      --zone-bg: rgba(15, 23, 42, 0.55);
+      --zone-stroke: #334155;
+      --label-bg: #0f172a;
+      --label-text: #cbd5e1;
+      --shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f8fafc;
+      --dot: rgba(100, 116, 139, 0.28);
+      --topbar: rgba(255, 255, 255, 0.94);
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --zone-bg: rgba(241, 245, 249, 0.72);
+      --zone-stroke: #94a3b8;
+      --label-bg: #ffffff;
+      --label-text: #1e293b;
+      --shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,1060 +42,1174 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
       background-color: var(--bg);
-      background-image:
-        linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
-      background-size: 28px 28px;
       color: var(--text);
-      min-height: 100vh;
+      height: 100vh;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
+      user-select: none;
     }
 
-    header {
-      background: rgba(17, 24, 39, 0.94);
+    /* TOP BAR */
+    .topbar {
+      height: 58px;
+      padding: 0 18px;
+      background: var(--topbar);
       border-bottom: 1px solid var(--border);
-      padding: 16px 24px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      gap: 12px;
+      z-index: 30;
       backdrop-filter: blur(8px);
+      flex-shrink: 0;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 10px;
+      min-width: 0;
     }
 
-    .brand-logo {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--val-red), var(--lol-cyan));
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #ff4655, #a855f7 55%, #0ac8b9);
       display: grid;
       place-items: center;
-      font-weight: 800;
-      font-size: 18px;
       color: #fff;
-      box-shadow: 0 0 18px rgba(10, 200, 185, 0.28);
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
     }
 
-    .brand h1 {
-      font-size: 18px;
-      letter-spacing: 0.2px;
+    .brand-text h1 {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+      white-space: nowrap;
     }
 
-    .brand p {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .channel-pills {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .pill {
+    .brand-text p {
       font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .flow-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .flow-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
       font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 999px;
-      letter-spacing: 0.4px;
-      display: inline-flex;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .flow-btn:hover { color: var(--text); }
+
+    .flow-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+    }
+
+    .controls {
+      display: flex;
       align-items: center;
       gap: 6px;
     }
 
-    .pill-val {
-      background: rgba(255, 70, 85, 0.16);
-      border: 1px solid rgba(255, 70, 85, 0.5);
-      color: #ff8a94;
-    }
-
-    .pill-lol {
-      background: rgba(10, 200, 185, 0.14);
-      border: 1px solid rgba(10, 200, 185, 0.5);
-      color: #5ef2e6;
-    }
-
-    .pill-readonly {
-      background: rgba(34, 197, 94, 0.14);
-      border: 1px solid rgba(34, 197, 94, 0.5);
-      color: #86efac;
-    }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px 24px;
-      background: rgba(15, 23, 42, 0.85);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .filter-btn {
-      background: var(--panel-2);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 7px 13px;
+    .ctrl-btn {
+      height: 32px;
+      padding: 0 10px;
       border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-
-    .filter-btn:hover {
+      border: 1px solid var(--border);
+      background: var(--surface);
       color: var(--text);
-      border-color: #475569;
-    }
-
-    .filter-btn.active {
-      background: #1d4ed8;
-      color: #fff;
-      border-color: #3b82f6;
-      box-shadow: 0 0 14px rgba(59, 130, 246, 0.35);
-    }
-
-    .ask-indicator {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
       font-size: 12px;
       font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 8px;
-      background: rgba(239, 68, 68, 0.15);
-      border: 1px solid rgba(239, 68, 68, 0.65);
-      color: #fca5a5;
-      animation: askPulse 1.4s infinite;
-    }
-
-    .ask-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--ask-red);
-      box-shadow: 0 0 10px var(--ask-red);
-    }
-
-    @keyframes askPulse {
-      0%, 100% {
-        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
-        border-color: rgba(239, 68, 68, 0.85);
-      }
-      50% {
-        box-shadow: 0 0 16px 2px rgba(245, 158, 11, 0.55);
-        border-color: rgba(245, 158, 11, 0.95);
-      }
-    }
-
-    .workspace {
-      display: grid;
-      grid-template-columns: 1fr 370px;
-      gap: 0;
-      flex: 1;
-      min-height: 0;
-    }
-
-    @media (max-width: 1080px) {
-      .workspace {
-        grid-template-columns: 1fr;
-      }
-      .inspector {
-        border-left: none !important;
-        border-top: 1px solid var(--border);
-      }
-    }
-
-    .canvas-area {
-      padding: 22px 24px 36px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .layer {
-      background: rgba(17, 24, 39, 0.78);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      position: relative;
-      transition: opacity 0.2s ease;
-    }
-
-    .layer-header {
-      display: flex;
+      cursor: pointer;
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-      gap: 10px;
+      gap: 5px;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
 
-    .layer-title {
-      font-size: 12px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.9px;
-      color: var(--muted);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .ctrl-btn:hover { border-color: #3b82f6; }
 
-    .layer-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 3px;
-    }
-
-    .layer-tag {
+    .zoom-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 11px;
       color: var(--muted);
-      background: rgba(148, 163, 184, 0.1);
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      min-width: 44px;
+      text-align: center;
     }
 
-    .nodes-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
-      gap: 12px;
-    }
-
-    .node {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 13px 14px;
-      cursor: pointer;
-      transition: transform 0.15s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.2s ease;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
+    /* CANVAS STAGE (85%+ OF SCREEN) */
+    .stage {
+      flex: 1;
       position: relative;
+      overflow: hidden;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.3px, transparent 1.3px);
+      background-size: 22px 22px;
+      cursor: grab;
     }
 
-    .node:hover {
-      transform: translateY(-2px);
-      border-color: #60a5fa;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    .stage.dragging { cursor: grabbing; }
+
+    #diagramSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
 
-    .node.selected {
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), var(--shadow);
-      background: #1b2840;
+    /* SVG INTERACTION CLASSES */
+    .zone-box {
+      fill: var(--zone-bg);
+      stroke: var(--zone-stroke);
+      stroke-width: 1.6;
+      stroke-dasharray: 8 6;
+      transition: opacity 0.25s ease;
     }
 
-    .node.dimmed {
-      opacity: 0.26;
+    .zone-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
     }
 
-    .node-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
+    .sys-node {
+      cursor: pointer;
+      transition: opacity 0.25s ease, filter 0.2s ease;
+    }
+
+    .sys-node:hover .node-rect {
+      filter: brightness(1.12);
+      stroke-width: 2.6;
+    }
+
+    .sys-node.selected .node-rect {
+      stroke-width: 3.2;
+      filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.55));
+    }
+
+    .sys-node.dimmed,
+    .flow-edge.dimmed {
+      opacity: 0.14 !important;
+    }
+
+    .node-rect {
+      fill: var(--surface);
+      stroke-width: 1.8;
+      transition: stroke-width 0.15s ease, filter 0.15s ease;
     }
 
     .node-title {
+      fill: var(--text);
       font-size: 14px;
+      font-weight: 800;
+    }
+
+    .node-sub {
+      fill: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .node-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
       font-weight: 700;
-      color: #f8fafc;
+    }
+
+    .edge-path {
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .edge-dashed {
+      stroke-dasharray: 7 6;
+      animation: edgeDash 1.6s linear infinite;
+    }
+
+    @keyframes edgeDash {
+      to { stroke-dashoffset: -26; }
+    }
+
+    .edge-pill-bg {
+      fill: var(--label-bg);
+      stroke-width: 1.1;
+    }
+
+    .edge-pill-text {
+      fill: var(--label-text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .ask-blink {
+      animation: askFlash 1.15s ease-in-out infinite;
+    }
+
+    @keyframes askFlash {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* LEGEND OVERLAY (BOTTOM LEFT) */
+    .legend {
+      position: absolute;
+      left: 16px;
+      bottom: 14px;
+      background: var(--topbar);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 11px;
+      color: var(--muted);
+      backdrop-filter: blur(6px);
+      z-index: 15;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+    }
+
+    /* COLLAPSIBLE INSPECTOR DRAWER */
+    .drawer {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      bottom: 14px;
+      width: 360px;
+      max-width: calc(100vw - 28px);
+      background: var(--topbar);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(calc(100% + 24px));
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drawer-header h2 {
+      font-size: 16px;
+      font-weight: 800;
       line-height: 1.25;
     }
 
-    .node-badge {
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 999px;
-      white-space: nowrap;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-
-    .b-readonly { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
-    .b-auto     { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
-    .b-agno     { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.5); }
-    .b-ask      { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.55); animation: askPulse 1.6s infinite; }
-    .b-output   { background: rgba(255, 184, 0, 0.16); color: #fde047; border: 1px solid rgba(255, 184, 0, 0.45); }
-
-    .node-path {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 11px;
-      color: #93c5fd;
-      word-break: break-all;
-    }
-
-    .node-desc {
-      font-size: 12px;
+    .drawer-header p {
+      font-size: 11.5px;
       color: var(--muted);
-      line-height: 1.4;
+      margin-top: 3px;
     }
 
-    .flow-arrow-bar {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      font-size: 11px;
-      font-weight: 700;
-      color: #64748b;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-    }
-
-    .flow-arrow-bar span {
-      background: rgba(30, 41, 59, 0.9);
+    .close-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
       border: 1px solid var(--border);
-      padding: 3px 10px;
-      border-radius: 999px;
-      color: #cbd5e1;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
-    .inspector {
-      background: rgba(17, 24, 39, 0.96);
-      border-left: 1px solid var(--border);
-      padding: 20px;
+    .drawer-body {
+      padding: 14px 16px 18px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 12px;
+      user-select: text;
     }
 
-    .inspector h2 {
-      font-size: 16px;
-      color: #fff;
-      margin-bottom: 4px;
+    .drawer-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #38bdf8;
+      padding: 6px 9px;
+      border-radius: 7px;
+      word-break: break-all;
     }
 
-    .inspector-subtitle {
-      font-size: 12px;
-      color: var(--muted);
-    }
+    html[data-theme="light"] .drawer-chip { color: #0369a1; }
 
-    .meta-box {
-      background: var(--panel-2);
+    .drawer-card {
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px;
+      padding: 11px 12px;
     }
 
-    .meta-box h3 {
-      font-size: 11px;
+    .drawer-card h3 {
+      font-size: 10.5px;
       text-transform: uppercase;
-      letter-spacing: 0.7px;
-      color: #94a3b8;
-      margin-bottom: 8px;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 7px;
     }
 
-    .meta-box ul {
+    .drawer-card ul {
       list-style: none;
       display: flex;
       flex-direction: column;
       gap: 6px;
       font-size: 12.5px;
-      color: #e2e8f0;
       line-height: 1.45;
     }
 
-    .meta-box li::before {
+    .drawer-card li::before {
       content: "▸ ";
       color: #38bdf8;
-      font-weight: 700;
+      font-weight: 800;
     }
 
-    .code-chip {
+    .drawer-badge {
       display: inline-block;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 11.5px;
-      background: #0b1220;
-      border: 1px solid #334155;
-      color: #93c5fd;
-      padding: 4px 8px;
-      border-radius: 6px;
-      word-break: break-all;
-      margin-top: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
     }
-
-    .rule-callout {
-      background: rgba(34, 197, 94, 0.1);
-      border: 1px solid rgba(34, 197, 94, 0.45);
-      border-radius: 10px;
-      padding: 12px;
-      font-size: 12px;
-      color: #bbf7d0;
-      line-height: 1.45;
-    }
-
-    .rule-callout strong {
-      color: #4ade80;
-    }
-
-    .cli-box {
-      background: #090e1a;
-      border: 1px solid #26344d;
-      border-radius: 10px;
-      padding: 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 11.5px;
-      color: #e2e8f0;
-      line-height: 1.6;
-    }
-
-    .cli-box .cmd-comment { color: #64748b; }
-    .cli-box .cmd-hi { color: #38bdf8; }
   </style>
 </head>
 <body>
-  <header>
+
+  <!-- TOP NAVIGATION & FLOW CONTROLS -->
+  <header class="topbar">
     <div class="brand">
-      <div class="brand-logo">GM</div>
-      <div>
-        <h1>Archify — Gaming Media Studio</h1>
-        <p>Mapa interativo de arquitetura, time multiagente Agno, pipeline de mídia e governança por ASKs piscantes</p>
+      <div class="brand-icon">SD</div>
+      <div class="brand-text">
+        <h1>System Design — Editor Multiagentes (Habblaud &amp; Agno)</h1>
+        <p>Leão do Frenético (Valorant) • Rei do ARAM (LoL) • Clique em qualquer componente para inspecionar</p>
       </div>
     </div>
-    <div class="channel-pills">
-      <span class="pill pill-val">🦁 LEÃO DO FRENÉTICO · Valorant</span>
-      <span class="pill pill-lol">👑 REI DO ARAM · League of Legends</span>
-      <span class="pill pill-readonly">🔒 ORIGINAIS 100% READ-ONLY</span>
+
+    <nav class="flow-tabs" id="flowTabs" aria-label="Filtros de Fluxo">
+      <button class="flow-btn active" data-flow="macro">Visão Macro</button>
+      <button class="flow-btn" data-flow="clip">1. Clipe → Corte</button>
+      <button class="flow-btn" data-flow="agno">2. Multiagentes Agno</button>
+      <button class="flow-btn" data-flow="governance">3. Governança &amp; ASKs</button>
+    </nav>
+
+    <div class="controls">
+      <button class="ctrl-btn" id="zoomOut" title="Diminuir Zoom">−</button>
+      <span class="zoom-readout" id="zoomReadout">100%</span>
+      <button class="ctrl-btn" id="zoomIn" title="Aumentar Zoom">+</button>
+      <button class="ctrl-btn" id="zoomReset" title="Resetar Zoom e Posição">Reset</button>
+      <button class="ctrl-btn" id="themeToggle" title="Alternar Tema Claro/Escuro">☀/☾</button>
     </div>
   </header>
 
-  <div class="toolbar">
-    <div class="filters" id="filterBar">
-      <button class="filter-btn active" data-filter="all">Visão Completa</button>
-      <button class="filter-btn" data-filter="pipeline">Pipeline de Mídia</button>
-      <button class="filter-btn" data-filter="agno">Time Multiagente Agno</button>
-      <button class="filter-btn" data-filter="governance">Governança &amp; ASKs Piscantes</button>
-      <button class="filter-btn" data-filter="readonly">Imutabilidade Read-Only</button>
+  <!-- MAIN INTERACTIVE SYSTEM DESIGN WHITEBOARD -->
+  <main class="stage" id="stage">
+    <svg id="diagramSvg" viewBox="0 0 1480 860" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e"/>
+        </marker>
+        <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+        </marker>
+        <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#a855f7"/>
+        </marker>
+        <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+        </marker>
+        <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444"/>
+        </marker>
+        <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#0ac8b9"/>
+        </marker>
+        <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="3" result="b"/>
+          <feMerge>
+            <feMergeNode in="b"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
+
+      <g id="viewport">
+
+        <!-- ======================================================= -->
+        <!-- GROUPED ARCHITECTURAL ZONES (DASHED CONTAINERS)         -->
+        <!-- ======================================================= -->
+
+        <!-- Zone 1: EXTERNAL & APIS -->
+        <rect x="26" y="24" width="320" height="236" rx="16" class="zone-box"/>
+        <text x="42" y="48" class="zone-label" fill="#38bdf8">EXTERNAL &amp; APIS</text>
+
+        <!-- Zone 2: STORAGE & STATE -->
+        <rect x="26" y="294" width="320" height="538" rx="16" class="zone-box"/>
+        <text x="42" y="318" class="zone-label" fill="#22c55e">STORAGE &amp; STATE</text>
+
+        <!-- Zone 3: AI BRAIN (AGNO TEAM) -->
+        <rect x="410" y="24" width="634" height="252" rx="16" class="zone-box"/>
+        <text x="428" y="48" class="zone-label" fill="#c084fc">AI BRAIN (AGNO MULTIAGENT TEAM)</text>
+
+        <!-- Zone 4: MEDIA ENGINE -->
+        <rect x="410" y="308" width="634" height="230" rx="16" class="zone-box"/>
+        <text x="428" y="332" class="zone-label" fill="#fbbf24">MEDIA ENGINE (FFMPEG + PILLOW)</text>
+
+        <!-- Zone 5: CONTROL PLANE (HITL) -->
+        <rect x="410" y="572" width="634" height="260" rx="16" class="zone-box"/>
+        <text x="428" y="596" class="zone-label" fill="#f87171">CONTROL PLANE (HUMAN-IN-THE-LOOP)</text>
+
+        <!-- Zone 6: USER INTERFACES -->
+        <rect x="1108" y="24" width="346" height="808" rx="16" class="zone-box"/>
+        <text x="1126" y="48" class="zone-label" fill="#0ac8b9">USER INTERFACES</text>
+
+        <!-- ======================================================= -->
+        <!-- DIRECTIONAL FLOW ARROWS + ANIMATED PARTICLES            -->
+        <!-- ======================================================= -->
+
+        <!-- E1: Google Drive -> raw_clips (Sync Read-Only) -->
+        <g class="flow-edge" data-flows="macro clip">
+          <path id="p_drive_raw" d="M 186 140 L 186 334" class="edge-path edge-dashed" stroke="#22c55e" marker-end="url(#arr-green)"/>
+          <circle r="4" fill="#4ade80" filter="url(#glowSoft)">
+            <animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#p_drive_raw"/></animateMotion>
+          </circle>
+          <rect x="108" y="264" width="156" height="20" rx="10" class="edge-pill-bg" stroke="#22c55e"/>
+          <text x="186" y="277" text-anchor="middle" class="edge-pill-text">CLI gdrive • Read-Only</text>
+        </g>
+
+        <!-- E2: raw_clips -> Gemini 3.5 (Upload Multimodal) -->
+        <g class="flow-edge" data-flows="macro clip agno">
+          <path id="p_raw_gem" d="M 52 374 C 14 374, 14 210, 48 210" class="edge-path" stroke="#38bdf8" marker-end="url(#arr-blue)"/>
+          <circle r="3.8" fill="#7dd3fc" filter="url(#glowSoft)">
+            <animateMotion dur="2.5s" repeatCount="indefinite"><mpath href="#p_raw_gem"/></animateMotion>
+          </circle>
+        </g>
+
+        <!-- E3: Gemini 3.5 -> triagem.json (JSON Schema Triagem) -->
+        <g class="flow-edge" data-flows="macro clip">
+          <path id="p_gem_tri" d="M 322 222 C 378 222, 378 518, 324 518" class="edge-path edge-dashed" stroke="#38bdf8" marker-end="url(#arr-blue)"/>
+          <circle r="4" fill="#38bdf8" filter="url(#glowSoft)">
+            <animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#p_gem_tri"/></animateMotion>
+          </circle>
+          <rect x="334" y="424" width="68" height="20" rx="10" class="edge-pill-bg" stroke="#38bdf8"/>
+          <text x="368" y="437" text-anchor="middle" class="edge-pill-text">Triagem</text>
+        </g>
+
+        <!-- E4: Gemini 3.5 <-> Agno Team -->
+        <g class="flow-edge" data-flows="macro agno">
+          <path id="p_gem_agno" d="M 322 192 L 378 192 L 378 106 L 434 106" class="edge-path edge-dashed" stroke="#a855f7" marker-end="url(#arr-purple)"/>
+          <circle r="4" fill="#d8b4fe" filter="url(#glowSoft)">
+            <animateMotion dur="2.1s" repeatCount="indefinite"><mpath href="#p_gem_agno"/></animateMotion>
+          </circle>
+          <rect x="342" y="138" width="66" height="20" rx="10" class="edge-pill-bg" stroke="#a855f7"/>
+          <text x="375" y="151" text-anchor="middle" class="edge-pill-text">LLM API</text>
+        </g>
+
+        <!-- E5: raw_clips -> VideoEditor (Read-Only Stream) -->
+        <g class="flow-edge" data-flows="macro clip">
+          <path id="p_raw_edit" d="M 322 374 L 434 398" class="edge-path" stroke="#22c55e" marker-end="url(#arr-green)"/>
+          <circle r="3.8" fill="#4ade80" filter="url(#glowSoft)">
+            <animateMotion dur="2.0s" repeatCount="indefinite"><mpath href="#p_raw_edit"/></animateMotion>
+          </circle>
+          <rect x="336" y="366" width="76" height="19" rx="9" class="edge-pill-bg" stroke="#22c55e"/>
+          <text x="374" y="379" text-anchor="middle" class="edge-pill-text">Read-Only</text>
+        </g>
+
+        <!-- E6: triagem.json -> VideoEditor (Timestamps + Legendas) -->
+        <g class="flow-edge" data-flows="macro clip">
+          <path id="p_tri_edit" d="M 322 504 L 386 504 L 386 444 L 434 444" class="edge-path edge-dashed" stroke="#f59e0b" marker-end="url(#arr-amber)"/>
+          <circle r="4" fill="#fde047" filter="url(#glowSoft)">
+            <animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#p_tri_edit"/></animateMotion>
+          </circle>
+        </g>
+
+        <!-- E7: Agno Team -> VideoEditor (Tool Call: render_clip) -->
+        <g class="flow-edge" data-flows="macro agno">
+          <path id="p_agno_edit" d="M 652 256 L 652 292 L 534 292 L 534 358" class="edge-path edge-dashed" stroke="#a855f7" marker-end="url(#arr-purple)"/>
+          <circle r="4" fill="#c084fc" filter="url(#glowSoft)">
+            <animateMotion dur="2.3s" repeatCount="indefinite"><mpath href="#p_agno_edit"/></animateMotion>
+          </circle>
+          <rect x="546" y="282" width="96" height="19" rx="9" class="edge-pill-bg" stroke="#a855f7"/>
+          <text x="594" y="295" text-anchor="middle" class="edge-pill-text">tools.py call</text>
+        </g>
+
+        <!-- E8: VideoEditor -> ThumbGenerator -->
+        <g class="flow-edge" data-flows="macro clip">
+          <path id="p_edit_thumb" d="M 632 426 L 664 426" class="edge-path" stroke="#f59e0b" marker-end="url(#arr-amber)"/>
+          <circle r="3.5" fill="#fde047" filter="url(#glowSoft)">
+            <animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#p_edit_thumb"/></animateMotion>
+          </circle>
+        </g>
+
+        <!-- E9: ThumbGenerator -> output/ -->
+        <g class="flow-edge" data-flows="macro clip">
+          <path id="p_thumb_out" d="M 832 426 L 864 426" class="edge-path" stroke="#f59e0b" marker-end="url(#arr-amber)"/>
+          <circle r="3.5" fill="#fde047" filter="url(#glowSoft)">
+            <animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#p_thumb_out"/></animateMotion>
+          </circle>
+        </g>
+
+        <!-- E10: output/ -> ApprovalManager (Gera ASK POST_PUBLICACAO) -->
+        <g class="flow-edge" data-flows="macro clip governance">
+          <path id="p_out_ask" d="M 942 492 L 942 630" class="edge-path edge-dashed" stroke="#ef4444" marker-end="url(#arr-red)"/>
+          <circle r="4" fill="#f87171" filter="url(#glowSoft)">
+            <animateMotion dur="1.9s" repeatCount="indefinite"><mpath href="#p_out_ask"/></animateMotion>
+          </circle>
+          <rect x="876" y="544" width="132" height="20" rx="10" class="edge-pill-bg" stroke="#ef4444"/>
+          <text x="942" y="557" text-anchor="middle" class="edge-pill-text">Cria ASK Post</text>
+        </g>
+
+        <!-- E11: Agno Gatekeeper -> ApprovalManager -->
+        <g class="flow-edge" data-flows="macro agno governance">
+          <path id="p_gk_ask" d="M 944 256 L 944 290 L 1068 290 L 1068 654 L 1018 654" class="edge-path edge-dashed" stroke="#ef4444" marker-end="url(#arr-red)"/>
+          <circle r="4" fill="#fca5a5" filter="url(#glowSoft)">
+            <animateMotion dur="3.0s" repeatCount="indefinite"><mpath href="#p_gk_ask"/></animateMotion>
+          </circle>
+        </g>
+
+        <!-- E12: Heartbeat -> ApprovalManager -->
+        <g class="flow-edge" data-flows="macro governance">
+          <path id="p_hb_ask" d="M 702 706 L 742 706" class="edge-path" stroke="#ef4444" marker-end="url(#arr-red)"/>
+          <circle r="3.5" fill="#f87171" filter="url(#glowSoft)">
+            <animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#p_hb_ask"/></animateMotion>
+          </circle>
+        </g>
+
+        <!-- E13: Heartbeat -> Media Engine (Trigger Ciclo) -->
+        <g class="flow-edge" data-flows="macro governance">
+          <path id="p_hb_edit" d="M 534 636 L 534 494" class="edge-path edge-dashed" stroke="#38bdf8" marker-end="url(#arr-blue)"/>
+          <rect x="478" y="544" width="112" height="20" rx="10" class="edge-pill-bg" stroke="#38bdf8"/>
+          <text x="534" y="557" text-anchor="middle" class="edge-pill-text">Pulso 15 min</text>
+        </g>
+
+        <!-- E14: Control Plane <-> SQLite + Excel (Auditoria) -->
+        <g class="flow-edge" data-flows="macro governance clip">
+          <path id="p_ctrl_db" d="M 438 726 L 324 726" class="edge-path edge-dashed" stroke="#22c55e" marker-end="url(#arr-green)"/>
+          <circle r="4" fill="#4ade80" filter="url(#glowSoft)">
+            <animateMotion dur="2.1s" repeatCount="indefinite"><mpath href="#p_ctrl_db"/></animateMotion>
+          </circle>
+          <rect x="336" y="700" width="88" height="20" rx="10" class="edge-pill-bg" stroke="#22c55e"/>
+          <text x="380" y="713" text-anchor="middle" class="edge-pill-text">SQLite+XLSX</text>
+        </g>
+
+        <!-- E15: Agno Team <-> Agno Playground (:7777) -->
+        <g class="flow-edge" data-flows="macro agno">
+          <path id="p_agno_ui" d="M 1012 106 L 1130 156" class="edge-path edge-dashed" stroke="#a855f7" marker-end="url(#arr-purple)"/>
+          <circle r="4" fill="#d8b4fe" filter="url(#glowSoft)">
+            <animateMotion dur="2.0s" repeatCount="indefinite"><mpath href="#p_agno_ui"/></animateMotion>
+          </circle>
+          <rect x="1042" y="106" width="64" height="19" rx="9" class="edge-pill-bg" stroke="#a855f7"/>
+          <text x="1074" y="119" text-anchor="middle" class="edge-pill-text">:7777</text>
+        </g>
+
+        <!-- E16: ApprovalManager <-> Habblaud 8-bit (:4747) -->
+        <g class="flow-edge" data-flows="macro governance">
+          <path id="p_ask_hab" d="M 1014 680 L 1078 680 L 1078 446 L 1130 446" class="edge-path edge-dashed" stroke="#0ac8b9" marker-end="url(#arr-cyan)"/>
+          <circle r="4" fill="#5ef2e6" filter="url(#glowSoft)">
+            <animateMotion dur="2.1s" repeatCount="indefinite"><mpath href="#p_ask_hab"/></animateMotion>
+          </circle>
+          <rect x="1044" y="544" width="68" height="20" rx="10" class="edge-pill-bg" stroke="#0ac8b9"/>
+          <text x="1078" y="557" text-anchor="middle" class="edge-pill-text">API 2s</text>
+        </g>
+
+        <!-- E17: ApprovalManager <-> Central Desktop -->
+        <g class="flow-edge" data-flows="macro governance">
+          <path id="p_ask_desk" d="M 1014 720 L 1130 720" class="edge-path edge-dashed" stroke="#ef4444" marker-end="url(#arr-red)"/>
+          <circle r="4" fill="#f87171" filter="url(#glowSoft)">
+            <animateMotion dur="1.7s" repeatCount="indefinite"><mpath href="#p_ask_desk"/></animateMotion>
+          </circle>
+          <rect x="1038" y="732" width="76" height="19" rx="9" class="edge-pill-bg" stroke="#ef4444"/>
+          <text x="1076" y="745" text-anchor="middle" class="edge-pill-text">! ASK !</text>
+        </g>
+
+        <!-- Internal Agno Orchestrator -> 4 Agents lines -->
+        <g class="flow-edge" data-flows="macro agno">
+          <path d="M 504 138 L 504 166" class="edge-path" stroke="#a855f7" marker-end="url(#arr-purple)"/>
+          <path d="M 652 138 L 652 166" class="edge-path" stroke="#a855f7" marker-end="url(#arr-purple)"/>
+          <path d="M 798 138 L 798 166" class="edge-path" stroke="#a855f7" marker-end="url(#arr-purple)"/>
+          <path d="M 944 138 L 944 166" class="edge-path" stroke="#ef4444" marker-end="url(#arr-red)"/>
+        </g>
+
+        <!-- ======================================================= -->
+        <!-- SYSTEM NODES (CLICKABLE)                                -->
+        <!-- ======================================================= -->
+
+        <!-- 1. Google Drive -->
+        <g class="sys-node" data-id="gdrive" data-flows="macro clip">
+          <rect x="50" y="68" width="272" height="72" rx="11" class="node-rect" stroke="#22c55e"/>
+          <rect x="50" y="68" width="6" height="72" rx="3" fill="#22c55e"/>
+          <text x="68" y="93" class="node-title">Google Drive (captures)</text>
+          <text x="68" y="111" class="node-sub">227 MP4 • 13 GB (Valorant + LoL)</text>
+          <text x="68" y="128" class="node-mono" fill="#4ade80">🔒 100% READ-ONLY</text>
+        </g>
+
+        <!-- 2. Gemini 3.5 Flash Lite -->
+        <g class="sys-node" data-id="gemini" data-flows="macro clip agno">
+          <rect x="50" y="164" width="272" height="76" rx="11" class="node-rect" stroke="#38bdf8"/>
+          <rect x="50" y="164" width="6" height="76" rx="3" fill="#38bdf8"/>
+          <text x="68" y="189" class="node-title">Gemini 3.5 Flash Lite API</text>
+          <text x="68" y="207" class="node-sub">Multimodal Vídeo + Áudio + Chat</text>
+          <text x="68" y="225" class="node-mono" fill="#38bdf8">Fallback automático 404 • JSON</text>
+        </g>
+
+        <!-- 3. data/raw_clips/ -->
+        <g class="sys-node" data-id="raw_clips" data-flows="macro clip agno">
+          <rect x="50" y="336" width="272" height="78" rx="11" class="node-rect" stroke="#22c55e"/>
+          <rect x="50" y="336" width="6" height="78" rx="3" fill="#22c55e"/>
+          <text x="68" y="362" class="node-title">data/raw_clips/</text>
+          <text x="68" y="380" class="node-sub">Acervo Local 1440p Imutável</text>
+          <text x="68" y="398" class="node-mono" fill="#4ade80">SHA-256 Dedupe • Zero Delete</text>
+        </g>
+
+        <!-- 4. data/triagem.json -->
+        <g class="sys-node" data-id="triagem" data-flows="macro clip">
+          <rect x="50" y="464" width="272" height="80" rx="11" class="node-rect" stroke="#38bdf8"/>
+          <rect x="50" y="464" width="6" height="80" rx="3" fill="#38bdf8"/>
+          <text x="68" y="490" class="node-title">data/triagem.json</text>
+          <text x="68" y="508" class="node-sub">5 Status • Timestamps • Legendas</text>
+          <text x="68" y="527" class="node-mono" fill="#38bdf8">Zoom Chat + Frame Thumb + Copy</text>
+        </g>
+
+        <!-- 5. SQLite + Excel -->
+        <g class="sys-node" data-id="sqlite_excel" data-flows="macro clip governance">
+          <rect x="50" y="676" width="272" height="104" rx="11" class="node-rect" stroke="#22c55e"/>
+          <rect x="50" y="676" width="6" height="104" rx="3" fill="#22c55e"/>
+          <text x="68" y="704" class="node-title">SQLite + Excel (5 Abas)</text>
+          <text x="68" y="723" class="node-sub">data/studio_logs.db → .xlsx</text>
+          <text x="68" y="742" class="node-mono" fill="#4ade80">execucoes • clipes • cortes</text>
+          <text x="68" y="760" class="node-mono" fill="#4ade80">heartbeats • asks_aprovacao</text>
+        </g>
+
+        <!-- 6. Agno Orchestrator -->
+        <g class="sys-node" data-id="agno_orch" data-flows="macro agno">
+          <rect x="438" y="68" width="576" height="68" rx="11" class="node-rect" stroke="#a855f7"/>
+          <rect x="438" y="68" width="576" height="5" rx="2" fill="#a855f7"/>
+          <text x="458" y="96" class="node-title">Agno Studio Team — Orquestrador (v3.3.3)</text>
+          <text x="458" y="116" class="node-mono" fill="#c084fc">src/agents/studio_team.py • tools.py • data/agno_sessions.db</text>
+        </g>
+
+        <!-- 7-10. The 4 Agno Specialist Agents -->
+        <g class="sys-node" data-id="agent_triador" data-flows="macro agno">
+          <rect x="438" y="168" width="132" height="86" rx="10" class="node-rect" stroke="#38bdf8"/>
+          <text x="504" y="196" text-anchor="middle" class="node-title">Triador</text>
+          <text x="504" y="215" text-anchor="middle" class="node-sub">Filtra ruído</text>
+          <text x="504" y="236" text-anchor="middle" class="node-mono" fill="#38bdf8">FFprobe + IA</text>
+        </g>
+
+        <g class="sys-node" data-id="agent_diretor" data-flows="macro agno">
+          <rect x="586" y="168" width="132" height="86" rx="10" class="node-rect" stroke="#a855f7"/>
+          <text x="652" y="196" text-anchor="middle" class="node-title">Diretor</text>
+          <text x="652" y="215" text-anchor="middle" class="node-sub">Cortes &amp; Chat</text>
+          <text x="652" y="236" text-anchor="middle" class="node-mono" fill="#c084fc">Roteiro Viral</text>
+        </g>
+
+        <g class="sys-node" data-id="agent_brand" data-flows="macro agno">
+          <rect x="732" y="168" width="132" height="86" rx="10" class="node-rect" stroke="#0ac8b9"/>
+          <text x="798" y="196" text-anchor="middle" class="node-title">Brand/Copy</text>
+          <text x="798" y="215" text-anchor="middle" class="node-sub">Títulos &amp; Tags</text>
+          <text x="798" y="236" text-anchor="middle" class="node-mono" fill="#0ac8b9">channels.json</text>
+        </g>
+
+        <g class="sys-node" data-id="agent_gatekeeper" data-flows="macro agno governance">
+          <rect x="878" y="168" width="136" height="86" rx="10" class="node-rect" stroke="#ef4444"/>
+          <text x="946" y="196" text-anchor="middle" class="node-title">Gatekeeper</text>
+          <text x="946" y="215" text-anchor="middle" class="node-sub">CFO &amp; Risco</text>
+          <text x="946" y="236" text-anchor="middle" class="node-mono" fill="#f87171">Gera ASKs</text>
+        </g>
+
+        <!-- 11. VideoEditor (FFmpeg) -->
+        <g class="sys-node" data-id="video_editor" data-flows="macro clip agno">
+          <rect x="438" y="362" width="192" height="128" rx="11" class="node-rect" stroke="#f59e0b"/>
+          <rect x="438" y="362" width="192" height="5" rx="2" fill="#f59e0b"/>
+          <text x="454" y="392" class="node-title">VideoEditor</text>
+          <text x="454" y="411" class="node-mono" fill="#fbbf24">FFmpeg + Pillow</text>
+          <text x="454" y="434" class="node-sub">• Vertical 9:16 (Blur+Chat)</text>
+          <text x="454" y="452" class="node-sub">• Horizontal 16:9 + Comp.</text>
+          <text x="454" y="470" class="node-sub">• Legendas + Badge Canal</text>
+        </g>
+
+        <!-- 12. ThumbGenerator (Pillow) -->
+        <g class="sys-node" data-id="thumb_gen" data-flows="macro clip">
+          <rect x="668" y="362" width="162" height="128" rx="11" class="node-rect" stroke="#f59e0b"/>
+          <rect x="668" y="362" width="162" height="5" rx="2" fill="#f59e0b"/>
+          <text x="682" y="392" class="node-title">ThumbGenerator</text>
+          <text x="682" y="411" class="node-mono" fill="#fbbf24">Pillow + Frame</text>
+          <text x="682" y="434" class="node-sub">• 1280×720 (16:9)</text>
+          <text x="682" y="452" class="node-sub">• 1080×1920 (9:16)</text>
+          <text x="682" y="470" class="node-sub">• Headline + Selo</text>
+        </g>
+
+        <!-- 13. output/ -->
+        <g class="sys-node" data-id="output_dir" data-flows="macro clip governance">
+          <rect x="868" y="362" width="146" height="128" rx="11" class="node-rect" stroke="#ffb800"/>
+          <rect x="868" y="362" width="146" height="5" rx="2" fill="#ffb800"/>
+          <text x="882" y="392" class="node-title">output/</text>
+          <text x="882" y="411" class="node-mono" fill="#fde047">Novos Arquivos</text>
+          <text x="882" y="434" class="node-sub">• TikTok / Reels</text>
+          <text x="882" y="452" class="node-sub">• Shorts / YT 16:9</text>
+          <text x="882" y="470" class="node-sub">• .mp4 .json .png</text>
+        </g>
+
+        <!-- 14. HeartbeatOrchestrator -->
+        <g class="sys-node" data-id="heartbeat" data-flows="macro governance">
+          <rect x="438" y="638" width="262" height="142" rx="11" class="node-rect" stroke="#38bdf8"/>
+          <rect x="438" y="638" width="262" height="5" rx="2" fill="#38bdf8"/>
+          <text x="456" y="668" class="node-title">HeartbeatOrchestrator</text>
+          <text x="456" y="688" class="node-mono" fill="#38bdf8">src/orchestrator/heartbeat.py</text>
+          <text x="456" y="714" class="node-sub">• Loop contínuo (15 min) / Daemon</text>
+          <text x="456" y="734" class="node-sub">• Vigia orçamento API ($25/mês)</text>
+          <text x="456" y="754" class="node-sub">• Propaga erros e status ALERTA</text>
+        </g>
+
+        <!-- 15. ApprovalManager (ASK Barrier) -->
+        <g class="sys-node" data-id="approvals" data-flows="macro governance agno">
+          <rect x="746" y="638" width="268" height="142" rx="11" class="node-rect" stroke="#ef4444"/>
+          <rect x="746" y="638" width="268" height="5" rx="2" fill="#ef4444"/>
+          <text x="764" y="668" class="node-title">ApprovalManager</text>
+          <text x="764" y="688" class="node-mono" fill="#f87171">Barreira HITL • approvals.py</text>
+          <text x="764" y="714" class="node-sub">• Bloqueia POST_PUBLICACAO</text>
+          <text x="764" y="734" class="node-sub">• Bloqueia CUSTO_FINANCEIRO</text>
+          <text x="764" y="754" class="node-sub">• Bloqueia ACAO_CRITICA</text>
+          <!-- Pulsing ASK Pill -->
+          <g class="ask-blink">
+            <rect x="932" y="650" width="70" height="22" rx="11" fill="#ef4444"/>
+            <text x="967" y="665" text-anchor="middle" class="node-mono" fill="#ffffff">! ASK !</text>
+          </g>
+        </g>
+
+        <!-- 16. UI: Agno Playground (:7777) -->
+        <g class="sys-node" data-id="ui_agno" data-flows="macro agno">
+          <rect x="1134" y="96" width="296" height="120" rx="12" class="node-rect" stroke="#a855f7"/>
+          <rect x="1134" y="96" width="6" height="120" rx="3" fill="#a855f7"/>
+          <text x="1154" y="126" class="node-title">Agno Playground / AgentOS</text>
+          <text x="1154" y="146" class="node-mono" fill="#c084fc">http://127.0.0.1:7777</text>
+          <text x="1154" y="170" class="node-sub">• Chat direto com o Team Agno</text>
+          <text x="1154" y="190" class="node-sub">• Trace de ferramentas em tempo real</text>
+        </g>
+
+        <!-- 17. UI: Habblaud 8-bit (:4747) -->
+        <g class="sys-node" data-id="ui_habblaud" data-flows="macro governance">
+          <rect x="1134" y="360" width="296" height="154" rx="12" class="node-rect" stroke="#0ac8b9"/>
+          <rect x="1134" y="360" width="6" height="154" rx="3" fill="#0ac8b9"/>
+          <text x="1154" y="392" class="node-title">Habblaud 8-bit Office</text>
+          <text x="1154" y="412" class="node-mono" fill="#0ac8b9">http://127.0.0.1:4747</text>
+          <text x="1154" y="438" class="node-sub">• 3 Salas Pixel-Art + 5 Bonequinhos</text>
+          <text x="1154" y="458" class="node-sub">• Balão ! ASK ! piscando ao vivo</text>
+          <text x="1154" y="478" class="node-sub">• Aprovar / Rejeitar → SQLite + XLSX</text>
+          <g class="ask-blink">
+            <rect x="1342" y="372" width="76" height="22" rx="11" fill="#ef4444"/>
+            <text x="1380" y="387" text-anchor="middle" class="node-mono" fill="#ffffff">PISCANDO</text>
+          </g>
+        </g>
+
+        <!-- 18. UI: Central Desktop (CustomTkinter) -->
+        <g class="sys-node" data-id="ui_desktop" data-flows="macro governance">
+          <rect x="1134" y="640" width="296" height="140" rx="12" class="node-rect" stroke="#ff4655"/>
+          <rect x="1134" y="640" width="6" height="140" rx="3" fill="#ff4655"/>
+          <text x="1154" y="670" class="node-title">Central Desktop (CustomTkinter)</text>
+          <text x="1154" y="690" class="node-mono" fill="#ff8a94">src/approval_ui/app.py • --ui</text>
+          <text x="1154" y="716" class="node-sub">• Controle do Heartbeat + Progresso</text>
+          <text x="1154" y="736" class="node-sub">• Banner ASKs Piscante + macOS Alert</text>
+          <text x="1154" y="756" class="node-sub">• Botões Aprovar / Rejeitar / Pasta</text>
+        </g>
+
+      </g>
+    </svg>
+
+    <!-- BOTTOM-LEFT COMPACT LEGEND -->
+    <div class="legend">
+      <span class="legend-item"><span class="legend-dot" style="background:#22c55e;"></span>Read-Only / Dados</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#38bdf8;"></span>Gemini / Heartbeat</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#a855f7;"></span>Agno Multiagentes</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>FFmpeg / Pillow</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#ef4444;"></span>Barreira ASK (HITL)</span>
+      <span class="legend-item">Arraste para mover • Scroll para zoom</span>
     </div>
-    <div class="ask-indicator" title="Posts, custos financeiros e ações críticas exigem aprovação humana explícita">
-      <span class="ask-dot"></span>
-      ASK PISCANTE: Publicação / Dinheiro / Ação Crítica
-    </div>
-  </div>
 
-  <main class="workspace">
-    <section class="canvas-area" id="canvasArea">
-
-      <!-- LAYER 1: CONFIG & ORIGINAIS -->
-      <div class="layer">
-        <div class="layer-header">
-          <div class="layer-title"><span class="layer-dot" style="background:#22c55e;"></span>1. Fontes Imutáveis &amp; Configuração</div>
-          <span class="layer-tag">Google Drive · config/ · .env</span>
+    <!-- COLLAPSIBLE TECHNICAL DRAWER (HIDDEN BY DEFAULT) -->
+    <aside class="drawer" id="drawer" aria-hidden="true">
+      <div class="drawer-header">
+        <div>
+          <span class="drawer-badge" id="dBadge" style="background:#1e3a8a;color:#bfdbfe;">COMPONENTE</span>
+          <h2 id="dTitle">Componente</h2>
+          <p id="dSub">Detalhes técnicos</p>
         </div>
-        <div class="nodes-grid">
-          <article class="node" data-id="gdrive" data-flows="all pipeline readonly">
-            <div class="node-top">
-              <div class="node-title">Google Drive (Clipes Brutos)</div>
-              <span class="node-badge b-readonly">READ-ONLY</span>
-            </div>
-            <div class="node-path">Folder ID: 1sOSeMCUvNx67Npfaz0O_wjlh_PABnpZG</div>
-            <div class="node-desc">227 MP4 (13,01 GB): 216 Valorant + 11 LoL. Nunca modificado nem apagado.</div>
-          </article>
-
-          <article class="node" data-id="raw_clips" data-flows="all pipeline agno readonly">
-            <div class="node-top">
-              <div class="node-title">Acervo Local Bruto</div>
-              <span class="node-badge b-readonly">READ-ONLY</span>
-            </div>
-            <div class="node-path">data/raw_clips/</div>
-            <div class="node-desc">Cópia local 1440p dos clipes originais. Acesso estritamente somente leitura.</div>
-          </article>
-
-          <article class="node" data-id="config_channels" data-flows="all pipeline agno governance">
-            <div class="node-top">
-              <div class="node-title">Identidade &amp; Presets dos Canais</div>
-              <span class="node-badge b-auto">CONFIG</span>
-            </div>
-            <div class="node-path">config/channels.json + .env</div>
-            <div class="node-desc">Paletas hex, badges, nicks (lucas734, lucassimoni), specs 9:16/16:9 e orçamento.</div>
-          </article>
-
-          <article class="node" data-id="config_prompts" data-flows="all pipeline agno">
-            <div class="node-top">
-              <div class="node-title">Prompts &amp; Schemas Gemini</div>
-              <span class="node-badge b-auto">CONFIG</span>
-            </div>
-            <div class="node-path">config/agent_prompts.json</div>
-            <div class="node-desc">Regras de triagem (5 status), roteiro de edição, zoom no chat e copy/thumb.</div>
-          </article>
+        <button class="close-btn" id="drawerClose" title="Fechar painel">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="drawer-chip" id="dPath">path/to/file</div>
+        <div class="drawer-card">
+          <h3>Responsabilidade</h3>
+          <ul id="dRole"></ul>
         </div>
-      </div>
-
-      <div class="flow-arrow-bar">
-        <span>⬇ Download seguro (CLI gdrive + SHA-256) · Leitura não-destrutiva ⬇</span>
-      </div>
-
-      <!-- LAYER 2: INGESTAO & ANALISE -->
-      <div class="layer">
-        <div class="layer-header">
-          <div class="layer-title"><span class="layer-dot" style="background:#38bdf8;"></span>2. Ingestão &amp; Triagem Multimodal (Gemini)</div>
-          <span class="layer-tag">src/ingestion/ · src/analysis/</span>
+        <div class="drawer-card">
+          <h3>Entradas (Inputs)</h3>
+          <ul id="dIn"></ul>
         </div>
-        <div class="nodes-grid">
-          <article class="node" data-id="drive_sync" data-flows="all pipeline readonly">
-            <div class="node-top">
-              <div class="node-title">Sincronizador Drive</div>
-              <span class="node-badge b-auto">AUTÔNOMO</span>
-            </div>
-            <div class="node-path">src/ingestion/drive_sync.py</div>
-            <div class="node-desc">Usa CLI gdrive com controle de rate limit e deduplicação por hash SHA-256 no SQLite.</div>
-          </article>
-
-          <article class="node" data-id="clip_analyzer" data-flows="all pipeline readonly">
-            <div class="node-top">
-              <div class="node-title">Analisador Multimodal</div>
-              <span class="node-badge b-auto">AUTÔNOMO</span>
-            </div>
-            <div class="node-path">src/analysis/clip_analyzer.py</div>
-            <div class="node-desc">Pré-checagem ffprobe/volumedetect + Gemini 3.5 Flash Lite para aprovar ou descartar ruído.</div>
-          </article>
-
-          <article class="node" data-id="triagem_json" data-flows="all pipeline agno">
-            <div class="node-top">
-              <div class="node-title">Manifesto de Triagem</div>
-              <span class="node-badge b-auto">DADOS</span>
-            </div>
-            <div class="node-path">data/triagem.json</div>
-            <div class="node-desc">Status, canal, timestamps exatos, legendas, momentos de zoom no chat e frame de thumb.</div>
-          </article>
+        <div class="drawer-card">
+          <h3>Saídas (Outputs)</h3>
+          <ul id="dOut"></ul>
         </div>
-      </div>
-
-      <div class="flow-arrow-bar">
-        <span>⬇ Coordenação Inteligente via Framework Agno (src/agents/) ⬇</span>
-      </div>
-
-      <!-- LAYER 3: TIME MULTIAGENTE AGNO -->
-      <div class="layer" style="border-color: rgba(168, 85, 247, 0.45);">
-        <div class="layer-header">
-          <div class="layer-title"><span class="layer-dot" style="background:#a855f7;"></span>3. Time Multiagente Agno (Orquestração Cognitiva)</div>
-          <span class="layer-tag">src/agents/studio_team.py · tools.py · data/agno_sessions.db</span>
-        </div>
-        <div class="nodes-grid">
-          <article class="node" data-id="agno_triador" data-flows="all agno readonly">
-            <div class="node-top">
-              <div class="node-title">Agente Triador</div>
-              <span class="node-badge b-agno">AGNO AGENT</span>
-            </div>
-            <div class="node-path">triador @ studio_team.py</div>
-            <div class="node-desc">Filtra sem áudio, atrasado, cheat review e sem querer; aprova jogadas/zoeiras.</div>
-          </article>
-
-          <article class="node" data-id="agno_diretor" data-flows="all agno">
-            <div class="node-top">
-              <div class="node-title">Diretor de Zoeira</div>
-              <span class="node-badge b-agno">AGNO AGENT</span>
-            </div>
-            <div class="node-path">diretor_edicao @ studio_team.py</div>
-            <div class="node-desc">Define cortes secos, legendas dinâmicas de alto impacto e zooms na caixa de chat.</div>
-          </article>
-
-          <article class="node" data-id="agno_brand" data-flows="all agno">
-            <div class="node-top">
-              <div class="node-title">Brand &amp; Copy</div>
-              <span class="node-badge b-agno">AGNO AGENT</span>
-            </div>
-            <div class="node-path">brand_copy @ studio_team.py</div>
-            <div class="node-desc">Cria títulos por plataforma, legendas de post, hashtags e headline da thumbnail.</div>
-          </article>
-
-          <article class="node" data-id="agno_gatekeeper" data-flows="all agno governance">
-            <div class="node-top">
-              <div class="node-title">Gatekeeper / CFO</div>
-              <span class="node-badge b-ask">ASK GATE</span>
-            </div>
-            <div class="node-path">gatekeeper @ studio_team.py</div>
-            <div class="node-desc">Audita orçamento/risco e registra ASKs pendentes antes de qualquer publicação ou gasto.</div>
-          </article>
-        </div>
-      </div>
-
-      <div class="flow-arrow-bar">
-        <span>⬇ Renderização em Novos Arquivos (output/) — Zero alteração nos originais ⬇</span>
-      </div>
-
-      <!-- LAYER 4: PRODUCAO & OUTPUTS -->
-      <div class="layer">
-        <div class="layer-header">
-          <div class="layer-title"><span class="layer-dot" style="background:#ffb800;"></span>4. Produção de Vídeo, Thumbnails &amp; Entregas</div>
-          <span class="layer-tag">src/editing/ · src/thumbnails/ · output/</span>
-        </div>
-        <div class="nodes-grid">
-          <article class="node" data-id="video_editor" data-flows="all pipeline readonly">
-            <div class="node-top">
-              <div class="node-title">Editor Multi-Plataforma</div>
-              <span class="node-badge b-auto">AUTÔNOMO</span>
-            </div>
-            <div class="node-path">src/editing/video_editor.py</div>
-            <div class="node-desc">FFmpeg 9:16 (blur + chat pop + legendas + badge) e 16:9 (individual e compilado).</div>
-          </article>
-
-          <article class="node" data-id="thumb_generator" data-flows="all pipeline">
-            <div class="node-top">
-              <div class="node-title">Gerador de Thumbnails</div>
-              <span class="node-badge b-auto">AUTÔNOMO</span>
-            </div>
-            <div class="node-path">src/thumbnails/thumb_generator.py</div>
-            <div class="node-desc">Extrai frame de impacto e renderiza 1280x720 e 1080x1920 com Pillow e badge do canal.</div>
-          </article>
-
-          <article class="node" data-id="output_dir" data-flows="all pipeline governance readonly">
-            <div class="node-top">
-              <div class="node-title">Pacotes Prontos por Canal</div>
-              <span class="node-badge b-output">NOVOS ARQUIVOS</span>
-            </div>
-            <div class="node-path">output/&lt;canal&gt;/&lt;plataforma&gt;/</div>
-            <div class="node-desc">MP4 + JSON (metadados) + SRT + PNG para TikTok, Reels, Shorts e YouTube 16:9.</div>
-          </article>
-        </div>
-      </div>
-
-      <div class="flow-arrow-bar">
-        <span>⬇ Heartbeat Contínuo · Auditoria SQLite/Excel · Aprovação Humana Obrigatória ⬇</span>
-      </div>
-
-      <!-- LAYER 5: ORQUESTRACAO, GOVERNANCA & AUDITORIA -->
-      <div class="layer" style="border-color: rgba(239, 68, 68, 0.4);">
-        <div class="layer-header">
-          <div class="layer-title"><span class="layer-dot" style="background:#ef4444;"></span>5. Orquestração (Heartbeat), ASKs Piscantes &amp; Auditoria</div>
-          <span class="layer-tag">src/orchestrator/ · src/approval_ui/ · src/storage/ · run_studio.py</span>
-        </div>
-        <div class="nodes-grid">
-          <article class="node" data-id="heartbeat" data-flows="all governance">
-            <div class="node-top">
-              <div class="node-title">Daemon de Heartbeat</div>
-              <span class="node-badge b-auto">CONTÍNUO</span>
-            </div>
-            <div class="node-path">src/orchestrator/heartbeat.py</div>
-            <div class="node-desc">Pulso periódico (15 min): orquestra pipeline, vigia custo de API e gera ASKs de post.</div>
-          </article>
-
-          <article class="node" data-id="approvals" data-flows="all governance agno">
-            <div class="node-top">
-              <div class="node-title">Motor de Governança (ASKs)</div>
-              <span class="node-badge b-ask">BLOQUEIA AÇÃO</span>
-            </div>
-            <div class="node-path">src/orchestrator/approvals.py</div>
-            <div class="node-desc">Bloqueia POST_PUBLICACAO, CUSTO_FINANCEIRO e ACAO_CRITICA até decisão humana.</div>
-          </article>
-
-          <article class="node" data-id="approval_ui" data-flows="all governance">
-            <div class="node-top">
-              <div class="node-title">Central Desktop (Asks Piscantes)</div>
-              <span class="node-badge b-ask">ALERTA PISCANTE</span>
-            </div>
-            <div class="node-path">src/approval_ui/app.py · run_studio.py</div>
-            <div class="node-desc">App CustomTkinter (cinza claro): banner piscante vermelho/âmbar, Aprovar/Rejeitar/Abrir Pasta.</div>
-          </article>
-
-          <article class="node" data-id="logger_db" data-flows="all pipeline agno governance">
-            <div class="node-top">
-              <div class="node-title">Auditoria SQLite + Excel</div>
-              <span class="node-badge b-auto">5 TABELAS</span>
-            </div>
-            <div class="node-path">data/studio_logs.db → data/studio_logs.xlsx</div>
-            <div class="node-desc">Log completo (execucoes, clipes_analisados, cortes_gerados, heartbeats, asks_aprovacao).</div>
-          </article>
-        </div>
-      </div>
-
-    </section>
-
-    <!-- INSPECTOR SIDEBAR -->
-    <aside class="inspector" id="inspector">
-      <div>
-        <h2 id="insTitle">Clique em qualquer bloco</h2>
-        <div class="inspector-subtitle" id="insSubtitle">Inspecione arquivos, entradas, saídas e regras de governança.</div>
-        <div class="code-chip" id="insPath">gaming-media-studio/</div>
-      </div>
-
-      <div class="meta-box">
-        <h3>Responsabilidade</h3>
-        <ul id="insRole">
-          <li>Estúdio automatizado para operar os canais Leão do Frenético (Valorant) e Rei do ARAM (LoL).</li>
-          <li>Use os filtros no topo para destacar fluxos específicos (Pipeline, Agno, Governança ou Read-Only).</li>
-        </ul>
-      </div>
-
-      <div class="meta-box">
-        <h3>Entradas (Inputs)</h3>
-        <ul id="insInputs">
-          <li>Clipes brutos no Google Drive e data/raw_clips/ (100% Read-Only).</li>
-          <li>Configurações em config/channels.json, config/agent_prompts.json e .env.</li>
-        </ul>
-      </div>
-
-      <div class="meta-box">
-        <h3>Saídas (Outputs)</h3>
-        <ul id="insOutputs">
-          <li>Vídeos 9:16 e 16:9 + JSON + SRT + Thumbnails em output/&lt;canal&gt;/&lt;plataforma&gt;/.</li>
-          <li>ASKs piscantes para aprovação humana e logs em SQLite + Excel.</li>
-        </ul>
-      </div>
-
-      <div class="rule-callout">
-        <strong>🔒 Regra de Imutabilidade Absoluta:</strong> Nenhum módulo altera, move ou deleta arquivos no Google Drive nem em <code>data/raw_clips/</code>. Todas as saídas são gravadas como arquivos novos em <code>output/</code>.
-      </div>
-
-      <div class="cli-box">
-        <div class="cmd-comment"># Comandos rápidos (run_studio.py)</div>
-        <div><span class="cmd-hi">python3 run_studio.py --ui</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# Central Piscante</div>
-        <div><span class="cmd-hi">python3 run_studio.py --run-once</span> # 1 ciclo completo</div>
-        <div><span class="cmd-hi">python3 run_studio.py --daemon</span> &nbsp;&nbsp;# Heartbeat 24/7</div>
-        <div><span class="cmd-hi">python3 run_studio.py --agno</span> &nbsp;&nbsp;&nbsp;&nbsp;# Time Agno</div>
       </div>
     </aside>
   </main>
 
   <script>
-    const NODE_DETAILS = {
+    const DETAILS = {
       gdrive: {
-        title: "Google Drive (Clipes Brutos)",
-        subtitle: "Fonte primária na nuvem — Acesso estritamente Read-Only",
-        path: "https://drive.google.com/drive/folders/1sOSeMCUvNx67Npfaz0O_wjlh_PABnpZG",
-        role: [
-          "Armazena o acervo original de 227 vídeos MP4 (13,01 GB: 216 Valorant + 11 LoL).",
-          "Nunca sofre edição, movimentação ou exclusão por parte dos agentes."
-        ],
-        inputs: [
-          "Gravações originais do jogador (lucas734 / lucassimoni) em 1440p."
-        ],
-        outputs: [
-          "Inventário em data/drive_inventory.json.",
-          "Cópias locais seguras baixadas para data/raw_clips/."
-        ]
+        badge: "EXTERNAL • READ-ONLY", color: "#14532d", text: "#86efac",
+        title: "Google Drive (captures)",
+        sub: "Acervo primário na nuvem — nunca modificado",
+        path: "Folder ID: 1sOSeMCUvNx67Npfaz0O_wjlh_PABnpZG",
+        role: ["Armazena 227 clipes originais em 1440p (216 Valorant + 11 LoL = 13,01 GB).", "Acesso via CLI gdrive em modo estritamente somente leitura."],
+        inputs: ["Gravações originais dos nicks lucas734 e lucassimoni."],
+        outputs: ["Cópias locais em data/raw_clips/ e inventário data/drive_inventory.json."]
+      },
+      gemini: {
+        badge: "EXTERNAL • AI API", color: "#0c4a6e", text: "#7dd3fc",
+        title: "Gemini 3.5 Flash Lite API",
+        sub: "Análise multimodal vídeo + áudio + chat",
+        path: "src/analysis/clip_analyzer.py • config/agent_prompts.json",
+        role: ["Classifica clipes em APROVADO ou 4 tipos de descarte (SEM_AUDIO, ATRASADO, CHEAT_REVIEW, SEM_QUERER).", "Cadeia de fallback automático (3.5-flash-lite → 2.5-flash-lite → 2.5-flash) se houver 404."],
+        inputs: ["Vídeos Read-Only de data/raw_clips/ + prompts estruturados."],
+        outputs: ["JSON validado com timestamps, legendas, zoom no chat, frame de thumb e copy."]
       },
       raw_clips: {
-        title: "Acervo Local Bruto (data/raw_clips/)",
-        subtitle: "Vault local imutável — 100% Read-Only",
-        path: "data/raw_clips/",
-        role: [
-          "Mantém a cópia local dos MP4 originais para análise FFprobe/Gemini e corte FFmpeg.",
-          "Ignorado no .gitignore e protegido contra escrita/deleção."
-        ],
-        inputs: [
-          "Downloads autenticados via CLI gdrive ou arquivos colocados manualmente."
-        ],
-        outputs: [
-          "Streams de leitura para clip_analyzer.py, tools.py, video_editor.py e thumb_generator.py."
-        ]
+        badge: "STORAGE • IMUTÁVEL", color: "#14532d", text: "#86efac",
+        title: "data/raw_clips/",
+        sub: "Vault local 100% Read-Only",
+        path: "data/raw_clips/ (ignorado no .gitignore)",
+        role: ["Guarda as cópias locais dos originais para análise e edição.", "Regra inviolável: nenhum agente altera, renomeia, move ou deleta arquivos desta pasta."],
+        inputs: ["DriveSyncService (deduplicação por SHA-256 e drive_file_id)."],
+        outputs: ["Leitura direta por FFprobe, Gemini, VideoEditor e ThumbGenerator."]
       },
-      config_channels: {
-        title: "Identidade & Presets dos Canais",
-        subtitle: "Contrato central de marca, formatos e governança",
-        path: "config/channels.json + .env",
-        role: [
-          "Define identidade completa de Leão do Frenético (Valorant) e Rei do ARAM (LoL).",
-          "Especifica paletas hex, fontes, badges, região do chat, presets 9:16/16:9 e teto de orçamento ($25 USD/mês)."
-        ],
-        inputs: [
-          "Diretrizes estratégicas do estúdio e credenciais no .env (GEMINI_API_KEY)."
-        ],
-        outputs: [
-          "Consumido por clip_analyzer.py, studio_team.py, video_editor.py, thumb_generator.py e heartbeat.py."
-        ]
-      },
-      config_prompts: {
-        title: "Prompts & Schemas Gemini",
-        subtitle: "Engenharia de prompts estruturados com JSON Schema",
-        path: "config/agent_prompts.json",
-        role: [
-          "Padroniza a triagem rigorosa em 5 status (APROVADO e 4 descartes de ruído).",
-          "Fornece schemas exatos para roteiro de corte, legendas, zoom no chat e copy/thumbnail."
-        ],
-        inputs: [
-          "Regras editoriais dos 2 canais e modelos Gemini (gemini-3.5-flash-lite)."
-        ],
-        outputs: [
-          "Prompts e response_schema consumidos por clip_analyzer.py e agentes Agno."
-        ]
-      },
-      drive_sync: {
-        title: "Sincronizador Google Drive",
-        subtitle: "Ingestão incremental com deduplicação SHA-256",
-        path: "src/ingestion/drive_sync.py",
-        role: [
-          "Prioriza a CLI oficial gdrive com fallback para API v3 / gdown / pasta local.",
-          "Evita re-downloads via hash SHA-256 e drive_file_id no SQLite; trata 403 rate limit graciosamente."
-        ],
-        inputs: [
-          "GOOGLE_DRIVE_FOLDER_ID (.env) e registro de arquivos já processados no SQLite."
-        ],
-        outputs: [
-          "Novos MP4 copiados para data/raw_clips/ e inventário em data/drive_inventory.json."
-        ]
-      },
-      clip_analyzer: {
-        title: "Analisador Multimodal (FFprobe + Gemini)",
-        subtitle: "Filtro técnico local + IA multimodal vídeo/áudio",
-        path: "src/analysis/clip_analyzer.py",
-        role: [
-          "Executa ffprobe + ffmpeg volumedetect para descartar clipes mudos/corrompidos sem gastar API.",
-          "Chama google-genai (Gemini) para classificar o clipe e extrair timestamps, legendas e frame de thumb."
-        ],
-        inputs: [
-          "Clipes Read-Only em data/raw_clips/, config/agent_prompts.json e config/channels.json."
-        ],
-        outputs: [
-          "Manifesto data/triagem.json e registros em clipes_analisados (SQLite/Excel)."
-        ]
-      },
-      triagem_json: {
-        title: "Manifesto de Triagem",
-        subtitle: "Contrato de dados entre Análise e Edição",
+      triagem: {
+        badge: "STATE • MANIFESTO", color: "#0c4a6e", text: "#7dd3fc",
+        title: "data/triagem.json",
+        sub: "Contrato de dados entre IA e Media Engine",
         path: "data/triagem.json",
-        role: [
-          "Consolida veredito de cada clipe, canal atribuído, score de humor e roteiro cirúrgico.",
-          "Permite reprocessar edições futuras sem pagar novamente pela análise Gemini."
-        ],
-        inputs: [
-          "Saída validada de clip_analyzer.py / agentes Agno."
-        ],
-        outputs: [
-          "Consumido diretamente por video_editor.py e thumb_generator.py."
-        ]
+        role: ["Persiste vereditos de triagem, canal atribuído e roteiros de edição completos.", "Permite re-renderizar vídeos sem pagar novamente pela análise Gemini."],
+        inputs: ["Saída estruturada do ClipAnalyzer."],
+        outputs: ["Consumido por VideoEditor e ThumbGenerator."]
       },
-      agno_triador: {
-        title: "Agente Triador (Agno)",
-        subtitle: "Especialista em curadoria e filtragem de ruído",
-        path: "src/agents/studio_team.py (triador)",
-        role: [
-          "Avalia áudio, timing e contexto para separar APROVADO de SEM_AUDIO, ATRASADO, CHEAT_REVIEW e SEM_QUERER.",
-          "Identifica se o clipe pertence a Leão do Frenético ou Rei do ARAM."
-        ],
-        inputs: [
-          "Ferramentas de listagem e pré-checagem de áudio em src/agents/tools.py."
-        ],
-        outputs: [
-          "Classificação estruturada enviada ao Orquestrador Agno (studio_team)."
-        ]
+      sqlite_excel: {
+        badge: "AUDITORIA • 5 TABELAS", color: "#14532d", text: "#86efac",
+        title: "SQLite + Espelho Excel",
+        sub: "Rastreabilidade executiva completa",
+        path: "src/storage/logger_db.py → data/studio_logs.db & .xlsx",
+        role: ["Registra execucoes, clipes_analisados, cortes_gerados, heartbeats e asks_aprovacao.", "Sobrescreve automaticamente data/studio_logs.xlsx com 1 aba por tabela a cada execução."],
+        inputs: ["Eventos de todos os módulos e decisões humanas de ASKs."],
+        outputs: ["Banco SQLite + planilha Excel auditável."]
       },
-      agno_diretor: {
-        title: "Agente Diretor de Zoeira (Agno)",
-        subtitle: "Especialista em ritmo viral, legendas e zoom no chat",
-        path: "src/agents/studio_team.py (diretor_edicao)",
-        role: [
-          "Define janela de corte (hook nos 3s iniciais), legendas estilizadas e timestamps de destaque no chat.",
-          "Indica o segundo exato do frame mais expressivo para thumbnail."
-        ],
-        inputs: [
-          "Clipe aprovado pelo Triador + contexto de humor."
-        ],
-        outputs: [
-          "Roteiro completo de edição para o VideoEditor."
-        ]
+      agno_orch: {
+        badge: "AGNO v3.3 • TEAM", color: "#3b0764", text: "#e9d5ff",
+        title: "Agno Studio Team (Orquestrador)",
+        sub: "Coordenação multiagente com observabilidade",
+        path: "src/agents/studio_team.py • src/agents/tools.py",
+        role: ["Coordena os 4 especialistas usando TeamMode.coordinate e ferramentas Python tipadas.", "Persiste sessões e histórico em data/agno_sessions.db (SQLAlchemy/SQLite)."],
+        inputs: ["Prompts do usuário, Heartbeat ou Playground + tools.py."],
+        outputs: ["Plano de edição, chamadas ao VideoEditor e ASKs no Gatekeeper."]
       },
-      agno_brand: {
-        title: "Agente Brand & Copy (Agno)",
-        subtitle: "Copywriter e guardião da identidade de cada canal",
-        path: "src/agents/studio_team.py (brand_copy)",
-        role: [
-          "Consulta config/channels.json e gera títulos por plataforma, legenda de post, hashtags e headline curta de thumb.",
-          "Mantém o tom único de Leão do Frenético e Rei do ARAM."
-        ],
-        inputs: [
-          "Roteiro do Diretor de Zoeira + get_channel_identity()."
-        ],
-        outputs: [
-          "Pacote de copy e metadados prontos para publicação."
-        ]
+      agent_triador: {
+        badge: "AGNO AGENT", color: "#0c4a6e", text: "#7dd3fc",
+        title: "Agente Triador",
+        sub: "Curadoria implacável de clipes",
+        path: "triador @ src/agents/studio_team.py",
+        role: ["Aciona pré-checagem técnica (ffprobe/volumedetect) e separa clipes úteis de ruído.", "Identifica se o jogo é Valorant (Leão do Frenético) ou LoL (Rei do ARAM)."],
+        inputs: ["list_raw_clips() e run_audio_precheck()."],
+        outputs: ["Status de aprovação e justificativa técnica."]
       },
-      agno_gatekeeper: {
-        title: "Agente Gatekeeper / CFO (Agno)",
-        subtitle: "Guardião de orçamento, risco e aprovação humana",
-        path: "src/agents/studio_team.py (gatekeeper)",
-        role: [
-          "Verifica limites de orçamento de API e impede qualquer publicação ou ação crítica automática.",
-          "Dispara a criação de ASKs pendentes na fila de governança."
-        ],
-        inputs: [
-          "Entregas prontas em output/ e métricas de custo."
-        ],
-        outputs: [
-          "Registros PENDENTES na tabela asks_aprovacao (acendendo alerta piscante na UI)."
-        ]
+      agent_diretor: {
+        badge: "AGNO AGENT", color: "#3b0764", text: "#e9d5ff",
+        title: "Agente Diretor de Zoeira",
+        sub: "Edição viral, ritmo e zoom no chat",
+        path: "diretor_edicao @ src/agents/studio_team.py",
+        role: ["Define janela exata de corte (hook nos 3s iniciais), legendas dinâmicas e zoom na caixa de chat.", "Escolhe o segundo exato do frame de maior impacto para a thumbnail."],
+        inputs: ["Clipe aprovado pelo Triador."],
+        outputs: ["Roteiro cirúrgico de corte e legendagem."]
+      },
+      agent_brand: {
+        badge: "AGNO AGENT", color: "#134e4a", text: "#5eead4",
+        title: "Agente Brand & Copy",
+        sub: "Identidade de marca dos 2 canais",
+        path: "brand_copy @ src/agents/studio_team.py",
+        role: ["Consulta config/channels.json para manter o tom editorial de cada canal.", "Gera títulos por plataforma, legenda de post, hashtags e headline curta da thumb."],
+        inputs: ["get_channel_identity() + roteiro do Diretor."],
+        outputs: ["Metadados de publicação e copy por plataforma."]
+      },
+      agent_gatekeeper: {
+        badge: "AGNO AGENT • CFO", color: "#7f1d1d", text: "#fca5a5",
+        title: "Agente Gatekeeper / CFO",
+        sub: "Governança, orçamento e barreira HITL",
+        path: "gatekeeper @ src/agents/studio_team.py",
+        role: ["Verifica custo acumulado vs. teto mensal ($25 USD).", "Cria ASKs pendentes impedindo qualquer postagem ou gasto sem aprovação humana."],
+        inputs: ["Entregas em output/ + métricas de custo."],
+        outputs: ["Registros PENDENTES em asks_aprovacao."]
       },
       video_editor: {
-        title: "Editor de Vídeo Multi-Plataforma",
-        subtitle: "Renderização FFmpeg + Pillow overlays (9:16, 16:9 e Compilados)",
+        badge: "MEDIA ENGINE", color: "#78350f", text: "#fde68a",
+        title: "VideoEditor (FFmpeg + Pillow)",
+        sub: "Renderização multi-plataforma 9:16 e 16:9",
         path: "src/editing/video_editor.py",
-        role: [
-          "Corta os clipes aprovados lendo data/raw_clips/ em modo Read-Only.",
-          "Gera 9:16 (TikTok, Reels, Shorts) com blur + pop-up do chat + legendas + badge, 16:9 limpo e compilados por canal."
-        ],
-        inputs: [
-          "data/triagem.json, config/channels.json e originais em data/raw_clips/."
-        ],
-        outputs: [
-          "Novos arquivos .mp4, .json e .srt em output/<canal>/<plataforma>/ + logs no SQLite."
-        ]
+        role: ["Gera cortes 9:16 (TikTok, Reels, Shorts) com fundo blur, pop-up do chat, legendas queimadas e badge.", "Gera cortes 16:9 individuais e compilados por canal no YouTube."],
+        inputs: ["data/raw_clips/ (Read-Only), data/triagem.json e config/channels.json."],
+        outputs: ["Novos .mp4, .json e .srt em output/<canal>/<plataforma>/."]
       },
-      thumb_generator: {
-        title: "Gerador de Thumbnails",
-        subtitle: "Extração de frame via FFmpeg + composição Pillow",
+      thumb_gen: {
+        badge: "MEDIA ENGINE", color: "#78350f", text: "#fde68a",
+        title: "ThumbGenerator (Pillow)",
+        sub: "Capas de alto contraste por canal",
         path: "src/thumbnails/thumb_generator.py",
-        role: [
-          "Extrai o frame de maior impacto e aplica boost de contraste/saturação, moldura, headline com contorno e selo do canal.",
-          "Renderiza 1280x720 (YouTube 16:9) e 1080x1920 (capas 9:16)."
-        ],
-        inputs: [
-          "Frame do vídeo original (Read-Only), headline e thumbnail_rules de config/channels.json."
-        ],
-        outputs: [
-          "Imagens PNG salvas junto ao vídeo em output/<canal>/<plataforma>/."
-        ]
+        role: ["Extrai o frame de maior impacto via FFmpeg e aplica contraste, moldura, headline e selo visual.", "Renderiza 1280×720 (16:9) e 1080×1920 (9:16)."],
+        inputs: ["Frame original + thumbnail_rules de config/channels.json."],
+        outputs: ["Thumbnails PNG salvas junto ao vídeo em output/."]
       },
       output_dir: {
-        title: "Entregas Prontas (output/)",
-        subtitle: "Todos os artefatos novos organizados por canal e plataforma",
-        path: "output/<canal>/<plataforma>/",
-        role: [
-          "Separa entregas de leao_do_frenetico e rei_do_aram em tiktok, instagram_reels, youtube_shorts e youtube_horizontal.",
-          "Cada vídeo acompanha .json (título, copy, hashtags, thumb), .srt e .png."
-        ],
-        inputs: [
-          "Saídas de video_editor.py e thumb_generator.py."
-        ],
-        outputs: [
-          "Inspecionados pelo usuário na Central de Aprovações antes de publicar."
-        ]
+        badge: "ENTREGAS • NOVOS ARQUIVOS", color: "#713f12", text: "#fef08a",
+        title: "output/<canal>/<plataforma>/",
+        sub: "Pacotes prontos aguardando aprovação",
+        path: "output/leao_do_frenetico/ & output/rei_do_aram/",
+        role: ["Organiza entregas por canal e plataforma (tiktok, instagram_reels, youtube_shorts, youtube_horizontal).", "Zero impacto sobre os clipes originais."],
+        inputs: ["Saídas de VideoEditor e ThumbGenerator."],
+        outputs: ["Inspecionados via Habblaud ou Central Desktop antes de publicar."]
       },
       heartbeat: {
-        title: "Daemon de Heartbeat Contínuo",
-        subtitle: "Pulso autônomo do estúdio (15 em 15 minutos)",
+        badge: "CONTROL PLANE", color: "#0c4a6e", text: "#7dd3fc",
+        title: "HeartbeatOrchestrator",
+        sub: "Operação autônoma contínua",
         path: "src/orchestrator/heartbeat.py",
-        role: [
-          "Dispara periodicamente ingestão -> triagem -> edição -> thumbs -> criação de ASKs de postagem.",
-          "Monitora gasto estimado de API e cria ASK CUSTO_FINANCEIRO se atingir 80% do teto mensal."
-        ],
-        inputs: [
-          "config/channels.json (governance) e novos clipes no Drive/pasta local."
-        ],
-        outputs: [
-          "Pulsos gravados na tabela heartbeats (SQLite + Excel) e novos ASKs."
-        ]
+        role: ["Executa ciclos periódicos (15 min): Drive → Análise → Edição → Thumbs → ASKs.", "Monitora orçamento de API e propaga qualquer erro para status ALERTA no SQLite/Excel."],
+        inputs: ["config/channels.json + agendador/botão Rodar Agora."],
+        outputs: ["Logs na tabela heartbeats + gatilhos de ASKs."]
       },
       approvals: {
-        title: "Motor de Governança (ASKs)",
-        subtitle: "Bloqueio obrigatório para Posts, Dinheiro e Ações Críticas",
+        badge: "HITL • BARREIRA ASK", color: "#7f1d1d", text: "#fca5a5",
+        title: "ApprovalManager",
+        sub: "Bloqueio obrigatório de ações críticas",
         path: "src/orchestrator/approvals.py",
-        role: [
-          "Classifica ações sensíveis em POST_PUBLICACAO, CUSTO_FINANCEIRO e ACAO_CRITICA.",
-          "Mantém status PENDENTE até aprovação (APROVADO) ou bloqueio (REJEITADO) humano."
-        ],
-        inputs: [
-          "Solicitações de heartbeat.py e do agente gatekeeper (Agno)."
-        ],
-        outputs: [
-          "Fila persistida em asks_aprovacao (SQLite + Excel) exibida na Central Desktop."
-        ]
+        role: ["Classifica e bloqueia POST_PUBLICACAO, CUSTO_FINANCEIRO e ACAO_CRITICA.", "Mantém status PENDENTE até aprovação ou rejeição explícita do humano."],
+        inputs: ["Solicitações do Heartbeat e do agente Gatekeeper."],
+        outputs: ["Fila persistida em asks_aprovacao que acende alertas piscantes nas UIs."]
       },
-      approval_ui: {
-        title: "Central Desktop — Asks Piscantes",
-        subtitle: "CustomTkinter (tema cinza claro) + Notificação macOS",
-        path: "src/approval_ui/app.py · run_studio.py",
-        role: [
-          "Painel vivo dos 2 canais com controles do Heartbeat (Iniciar/Pausar/Rodar Agora) e barra de progresso.",
-          "Acende banner e indicadores piscantes em vermelho/âmbar sempre que houver ASKs pendentes."
-        ],
-        inputs: [
-          "Fila de ASKs de approvals.py e status do Heartbeat."
-        ],
-        outputs: [
-          "Decisões humanas (Aprovar / Rejeitar / Abrir Pasta) gravadas com trilha de auditoria."
-        ]
+      ui_agno: {
+        badge: "UI • OBSERVABILIDADE", color: "#3b0764", text: "#e9d5ff",
+        title: "Agno Playground / AgentOS (:7777)",
+        sub: "Interface web oficial do framework Agno",
+        path: "python3 run_studio.py --agno-ui",
+        role: ["Permite conversar diretamente com o Studio Team e acompanhar cada tool call em tempo real."],
+        inputs: ["FastAPI + Uvicorn integrados ao studio_team.py."],
+        outputs: ["Execuções auditadas em data/agno_sessions.db."]
       },
-      logger_db: {
-        title: "Auditoria SQLite + Espelho Excel",
-        subtitle: "Rastreabilidade completa em 5 tabelas",
-        path: "src/storage/logger_db.py → data/studio_logs.db & data/studio_logs.xlsx",
-        role: [
-          "Registra execucoes, clipes_analisados, cortes_gerados, heartbeats e asks_aprovacao.",
-          "Sobrescreve automaticamente data/studio_logs.xlsx com uma aba por tabela a cada execução."
-        ],
-        inputs: [
-          "Eventos de todos os módulos do estúdio."
-        ],
-        outputs: [
-          "Banco SQLite consultável + planilha Excel pronta para auditoria executiva."
-        ]
+      ui_habblaud: {
+        badge: "UI • PIXEL ART 8-BIT", color: "#134e4a", text: "#5eead4",
+        title: "Habblaud 8-bit Office (:4747)",
+        sub: "Escritório virtual animado com ASKs piscantes",
+        path: "src/habblaud_office/server.py • office.html",
+        role: ["Mostra as 3 salas (Leão do Frenético, Rei do ARAM, CEO/Cofre) e 5 bonequinhos pixel-art vivos.", "Pisca balões ! ASK ! em vermelho/âmbar e permite Aprovar/Rejeitar ao vivo via API REST."],
+        inputs: ["Polling 2s em GET /api/state (SQLite + ApprovalManager)."],
+        outputs: ["POST /api/asks/{id}/approve|reject atualizando SQLite + Excel na hora."]
+      },
+      ui_desktop: {
+        badge: "UI • DESKTOP LOCAL", color: "#7f1d1d", text: "#fca5a5",
+        title: "Central Desktop (CustomTkinter)",
+        sub: "Painel nativo cinza claro + notificação macOS",
+        path: "src/approval_ui/app.py • python3 run_studio.py --ui",
+        role: ["Controla o Heartbeat (Iniciar/Pausar/Rodar Agora) com barra de progresso e custo de API.", "Exibe banner piscante de ASKs com botões Aprovar, Rejeitar e Abrir Pasta."],
+        inputs: ["ApprovalManager + HeartbeatOrchestrator."],
+        outputs: ["Decisões humanas auditadas no SQLite + Excel."]
       }
     };
 
-    const nodes = document.querySelectorAll(".node");
-    const filterButtons = document.querySelectorAll(".filter-btn");
+    // FLOW HIGHLIGHTING
+    const flowBtns = document.querySelectorAll(".flow-btn");
+    const sysNodes = document.querySelectorAll(".sys-node");
+    const flowEdges = document.querySelectorAll(".flow-edge");
 
-    const insTitle = document.getElementById("insTitle");
-    const insSubtitle = document.getElementById("insSubtitle");
-    const insPath = document.getElementById("insPath");
-    const insRole = document.getElementById("insRole");
-    const insInputs = document.getElementById("insInputs");
-    const insOutputs = document.getElementById("insOutputs");
-
-    function renderList(el, items) {
-      el.innerHTML = items.map(item => `<li>${item}</li>`).join("");
-    }
-
-    function selectNode(nodeEl) {
-      nodes.forEach(n => n.classList.remove("selected"));
-      nodeEl.classList.add("selected");
-      const info = NODE_DETAILS[nodeEl.dataset.id];
-      if (!info) return;
-      insTitle.textContent = info.title;
-      insSubtitle.textContent = info.subtitle;
-      insPath.textContent = info.path;
-      renderList(insRole, info.role);
-      renderList(insInputs, info.inputs);
-      renderList(insOutputs, info.outputs);
-    }
-
-    nodes.forEach(node => {
-      node.addEventListener("click", () => selectNode(node));
-    });
-
-    filterButtons.forEach(btn => {
+    flowBtns.forEach(btn => {
       btn.addEventListener("click", () => {
-        filterButtons.forEach(b => b.classList.remove("active"));
+        flowBtns.forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        const filter = btn.dataset.filter;
-        nodes.forEach(node => {
-          const flows = (node.dataset.flows || "").split(" ");
-          if (filter === "all" || flows.includes(filter)) {
-            node.classList.remove("dimmed");
-          } else {
-            node.classList.add("dimmed");
-          }
+        const flow = btn.dataset.flow;
+
+        sysNodes.forEach(n => {
+          const list = (n.dataset.flows || "").split(" ");
+          n.classList.toggle("dimmed", flow !== "macro" && !list.includes(flow));
+        });
+        flowEdges.forEach(e => {
+          const list = (e.dataset.flows || "").split(" ");
+          e.classList.toggle("dimmed", flow !== "macro" && !list.includes(flow));
         });
       });
     });
 
-    // Seleciona o primeiro bloco relevante por padrão
-    const initial = document.querySelector('.node[data-id="raw_clips"]');
-    if (initial) selectNode(initial);
+    // COLLAPSIBLE INSPECTOR DRAWER
+    const drawer = document.getElementById("drawer");
+    const drawerClose = document.getElementById("drawerClose");
+    const dBadge = document.getElementById("dBadge");
+    const dTitle = document.getElementById("dTitle");
+    const dSub = document.getElementById("dSub");
+    const dPath = document.getElementById("dPath");
+    const dRole = document.getElementById("dRole");
+    const dIn = document.getElementById("dIn");
+    const dOut = document.getElementById("dOut");
+
+    function fillList(el, arr) {
+      el.innerHTML = arr.map(t => `<li>${t}</li>`).join("");
+    }
+
+    function openInspector(nodeEl) {
+      const info = DETAILS[nodeEl.dataset.id];
+      if (!info) return;
+      sysNodes.forEach(n => n.classList.remove("selected"));
+      nodeEl.classList.add("selected");
+
+      dBadge.textContent = info.badge;
+      dBadge.style.background = info.color;
+      dBadge.style.color = info.text;
+      dTitle.textContent = info.title;
+      dSub.textContent = info.sub;
+      dPath.textContent = info.path;
+      fillList(dRole, info.role);
+      fillList(dIn, info.inputs);
+      fillList(dOut, info.outputs);
+
+      drawer.classList.add("open");
+      drawer.setAttribute("aria-hidden", "false");
+    }
+
+    function closeInspector() {
+      drawer.classList.remove("open");
+      drawer.setAttribute("aria-hidden", "true");
+      sysNodes.forEach(n => n.classList.remove("selected"));
+    }
+
+    sysNodes.forEach(n => {
+      n.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        openInspector(n);
+      });
+    });
+
+    drawerClose.addEventListener("click", closeInspector);
+
+    // ZOOM & PAN CONTROLS
+    const stage = document.getElementById("stage");
+    const viewport = document.getElementById("viewport");
+    const zoomReadout = document.getElementById("zoomReadout");
+    let scale = 1;
+    let tx = 0;
+    let ty = 0;
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+
+    function applyTransform() {
+      viewport.setAttribute("transform", `translate(${tx}, ${ty}) scale(${scale})`);
+      zoomReadout.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    document.getElementById("zoomIn").addEventListener("click", () => {
+      scale = Math.min(2.2, +(scale + 0.15).toFixed(2));
+      applyTransform();
+    });
+
+    document.getElementById("zoomOut").addEventListener("click", () => {
+      scale = Math.max(0.55, +(scale - 0.15).toFixed(2));
+      applyTransform();
+    });
+
+    document.getElementById("zoomReset").addEventListener("click", () => {
+      scale = 1; tx = 0; ty = 0;
+      applyTransform();
+    });
+
+    stage.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.1 : -0.1;
+      scale = Math.min(2.2, Math.max(0.55, +(scale + delta).toFixed(2)));
+      applyTransform();
+    }, { passive: false });
+
+    stage.addEventListener("mousedown", (e) => {
+      if (e.target.closest(".sys-node") || e.target.closest(".drawer") || e.target.closest(".legend")) return;
+      isDragging = true;
+      stage.classList.add("dragging");
+      startX = e.clientX - tx;
+      startY = e.clientY - ty;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging) return;
+      tx = e.clientX - startX;
+      ty = e.clientY - startY;
+      applyTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      isDragging = false;
+      stage.classList.remove("dragging");
+    });
+
+    // THEME TOGGLE (DARK / LIGHT WHITEBOARD)
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const root = document.documentElement;
+      root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
   </script>
 </body>
 </html>

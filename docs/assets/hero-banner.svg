@@ -1,0 +1,269 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Editor Multiagentes — Habblaud &amp; Agno">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="50%" stop-color="#0D1526"/>
+      <stop offset="100%" stop-color="#08121E"/>
+    </linearGradient>
+
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+
+    <linearGradient id="accentBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF4655"/>
+      <stop offset="35%" stop-color="#FFB800"/>
+      <stop offset="68%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#0AC8B9"/>
+    </linearGradient>
+
+    <linearGradient id="lineFlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22C55E"/>
+      <stop offset="28%" stop-color="#38BDF8"/>
+      <stop offset="56%" stop-color="#A855F7"/>
+      <stop offset="80%" stop-color="#FFB800"/>
+      <stop offset="100%" stop-color="#FF4655"/>
+    </linearGradient>
+
+    <radialGradient id="glowRed" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF4655" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FF4655" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0AC8B9" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0AC8B9" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowPurple" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+    </radialGradient>
+
+    <pattern id="gridPattern" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E293B" stroke-width="0.8" opacity="0.55"/>
+    </pattern>
+
+    <filter id="neonGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <style><![CDATA[
+    .font-sans {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+    .font-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .flow-dash {
+      stroke-dasharray: 8 10;
+      animation: dashMove 1.4s linear infinite;
+    }
+    @keyframes dashMove {
+      to { stroke-dashoffset: -36; }
+    }
+    .packet-1 {
+      animation: travel1 2.2s ease-in-out infinite;
+    }
+    .packet-2 {
+      animation: travel2 2.2s ease-in-out infinite;
+      animation-delay: 0.45s;
+    }
+    .packet-3 {
+      animation: travel3 2.2s ease-in-out infinite;
+      animation-delay: 0.9s;
+    }
+    .packet-4 {
+      animation: travel4 2.2s ease-in-out infinite;
+      animation-delay: 1.35s;
+    }
+    @keyframes travel1 {
+      0%   { transform: translateX(0px); opacity: 0; }
+      15%  { opacity: 1; }
+      85%  { opacity: 1; }
+      100% { transform: translateX(48px); opacity: 0; }
+    }
+    @keyframes travel2 {
+      0%   { transform: translateX(0px); opacity: 0; }
+      15%  { opacity: 1; }
+      85%  { opacity: 1; }
+      100% { transform: translateX(48px); opacity: 0; }
+    }
+    @keyframes travel3 {
+      0%   { transform: translateX(0px); opacity: 0; }
+      15%  { opacity: 1; }
+      85%  { opacity: 1; }
+      100% { transform: translateX(48px); opacity: 0; }
+    }
+    @keyframes travel4 {
+      0%   { transform: translateX(0px); opacity: 0; }
+      15%  { opacity: 1; }
+      85%  { opacity: 1; }
+      100% { transform: translateX(48px); opacity: 0; }
+    }
+    .pulse-ask {
+      animation: askBlink 1.3s ease-in-out infinite;
+    }
+    @keyframes askBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .pulse-soft {
+      animation: softPulse 2.8s ease-in-out infinite;
+    }
+    @keyframes softPulse {
+      0%, 100% { opacity: 0.85; }
+      50% { opacity: 1; }
+    }
+    .node-card {
+      fill: #111B2E;
+      stroke-width: 1.4;
+    }
+  ]]></style>
+
+  <!-- Background -->
+  <rect width="1200" height="320" rx="16" fill="url(#bgGrad)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#gridPattern)"/>
+
+  <!-- Ambient Neon Glows -->
+  <circle cx="170" cy="70" r="190" fill="url(#glowRed)"/>
+  <circle cx="600" cy="60" r="220" fill="url(#glowPurple)"/>
+  <circle cx="1040" cy="90" r="200" fill="url(#glowCyan)"/>
+
+  <!-- Top Accent Line & Outer Border -->
+  <rect x="0" y="0" width="1200" height="4" rx="2" fill="url(#accentBar)"/>
+  <rect x="1" y="1" width="1198" height="318" rx="15" fill="none" stroke="#24344D" stroke-width="1.5"/>
+
+  <!-- Top Status Pills -->
+  <g transform="translate(46, 26)">
+    <rect x="0" y="0" width="176" height="26" rx="13" fill="#0F291E" stroke="#22C55E" stroke-width="1"/>
+    <circle cx="14" cy="13" r="4" fill="#22C55E" class="pulse-soft"/>
+    <text x="26" y="17" class="font-mono" font-size="11" font-weight="700" fill="#86EFAC">ORIGINAIS READ-ONLY</text>
+
+    <rect x="188" y="0" width="178" height="26" rx="13" fill="#221336" stroke="#A855F7" stroke-width="1"/>
+    <circle cx="202" cy="13" r="4" fill="#C084FC" class="pulse-soft"/>
+    <text x="214" y="17" class="font-mono" font-size="11" font-weight="700" fill="#E9D5FF">AGNO v3.3 MULTIAGENT</text>
+
+    <rect x="378" y="0" width="194" height="26" rx="13" fill="#2F1319" stroke="#EF4444" stroke-width="1" class="pulse-ask"/>
+    <circle cx="392" cy="13" r="4" fill="#EF4444" filter="url(#neonGlow)"/>
+    <text x="404" y="17" class="font-mono" font-size="11" font-weight="700" fill="#FCA5A5">ASK PISCANTE • HITL</text>
+  </g>
+
+  <!-- Right Channel Badges -->
+  <g transform="translate(814, 26)">
+    <rect x="0" y="0" width="176" height="26" rx="13" fill="#2B1218" stroke="#FF4655" stroke-width="1"/>
+    <text x="88" y="17" text-anchor="middle" class="font-sans" font-size="11" font-weight="700" fill="#FF8A94">LEÃO DO FRENÉTICO</text>
+
+    <rect x="188" y="0" width="152" height="26" rx="13" fill="#0E272B" stroke="#0AC8B9" stroke-width="1"/>
+    <text x="264" y="17" text-anchor="middle" class="font-sans" font-size="11" font-weight="700" fill="#5EF2E6">REI DO ARAM</text>
+  </g>
+
+  <!-- Main Title & Subtitle -->
+  <text x="46" y="102" class="font-sans" font-size="36" font-weight="800" fill="url(#titleGrad)" letter-spacing="-0.5">
+    Editor Multiagentes — Habblaud &amp; Agno
+  </text>
+  <text x="46" y="132" class="font-sans" font-size="16" font-weight="500" fill="#94A3B8">
+    <tspan fill="#FF6B78" font-weight="700">Leão do Frenético (Valorant)</tspan>
+    <tspan fill="#64748B">  •  </tspan>
+    <tspan fill="#2DD4BF" font-weight="700">Rei do ARAM (LoL)</tspan>
+    <tspan fill="#64748B">  •  </tspan>
+    <tspan fill="#CBD5E1">Estúdio Autônomo 9:16 &amp; 16:9 com Governança Humana</tspan>
+  </text>
+
+  <!-- Pipeline Container Label -->
+  <text x="46" y="172" class="font-mono" font-size="11" font-weight="700" fill="#64748B" letter-spacing="1.2">
+    LIVE AUTONOMOUS MEDIA PIPELINE
+  </text>
+
+  <!-- Connectors with Animated Light Packets -->
+  <!-- Connector 1: x=226 -> 274 -->
+  <line x1="226" y1="232" x2="274" y2="232" stroke="#1E293B" stroke-width="3"/>
+  <line x1="226" y1="232" x2="274" y2="232" stroke="#22C55E" stroke-width="2.5" class="flow-dash"/>
+  <polygon points="274,232 266,227 266,237" fill="#22C55E"/>
+  <circle cx="226" cy="232" r="4.5" fill="#4ADE80" filter="url(#neonGlow)" class="packet-1"/>
+
+  <!-- Connector 2: x=454 -> 502 -->
+  <line x1="454" y1="232" x2="502" y2="232" stroke="#1E293B" stroke-width="3"/>
+  <line x1="454" y1="232" x2="502" y2="232" stroke="#38BDF8" stroke-width="2.5" class="flow-dash"/>
+  <polygon points="502,232 494,227 494,237" fill="#38BDF8"/>
+  <circle cx="454" cy="232" r="4.5" fill="#7DD3FC" filter="url(#neonGlow)" class="packet-2"/>
+
+  <!-- Connector 3: x=682 -> 730 -->
+  <line x1="682" y1="232" x2="730" y2="232" stroke="#1E293B" stroke-width="3"/>
+  <line x1="682" y1="232" x2="730" y2="232" stroke="#A855F7" stroke-width="2.5" class="flow-dash"/>
+  <polygon points="730,232 722,227 722,237" fill="#A855F7"/>
+  <circle cx="682" cy="232" r="4.5" fill="#D8B4FE" filter="url(#neonGlow)" class="packet-3"/>
+
+  <!-- Connector 4: x=910 -> 958 -->
+  <line x1="910" y1="232" x2="958" y2="232" stroke="#1E293B" stroke-width="3"/>
+  <line x1="910" y1="232" x2="958" y2="232" stroke="#FFB800" stroke-width="2.5" class="flow-dash"/>
+  <polygon points="958,232 950,227 950,237" fill="#FFB800"/>
+  <circle cx="910" cy="232" r="4.5" fill="#FDE047" filter="url(#neonGlow)" class="packet-4"/>
+
+  <!-- NODE 1: Google Drive (Read-Only) -->
+  <g transform="translate(46, 186)">
+    <rect width="180" height="92" rx="12" class="node-card" stroke="#22C55E"/>
+    <rect x="0" y="0" width="180" height="4" rx="2" fill="#22C55E"/>
+    <text x="14" y="25" class="font-mono" font-size="10" font-weight="700" fill="#4ADE80">01 • INGESTÃO</text>
+    <text x="14" y="48" class="font-sans" font-size="15" font-weight="800" fill="#F8FAFC">Google Drive</text>
+    <text x="14" y="66" class="font-mono" font-size="11" fill="#86EFAC">(Read-Only • SHA-256)</text>
+    <text x="14" y="82" class="font-sans" font-size="10.5" fill="#94A3B8">Clipes 1440p imutáveis</text>
+  </g>
+
+  <!-- NODE 2: Gemini 3.5 -->
+  <g transform="translate(274, 186)">
+    <rect width="180" height="92" rx="12" class="node-card" stroke="#38BDF8"/>
+    <rect x="0" y="0" width="180" height="4" rx="2" fill="#38BDF8"/>
+    <text x="14" y="25" class="font-mono" font-size="10" font-weight="700" fill="#38BDF8">02 • TRIAGEM IA</text>
+    <text x="14" y="48" class="font-sans" font-size="15" font-weight="800" fill="#F8FAFC">Gemini 3.5</text>
+    <text x="14" y="66" class="font-mono" font-size="11" fill="#7DD3FC">Multimodal Vídeo+Áudio</text>
+    <text x="14" y="82" class="font-sans" font-size="10.5" fill="#94A3B8">Filtra ruído + roteiro</text>
+  </g>
+
+  <!-- NODE 3: Agno Team -->
+  <g transform="translate(502, 186)">
+    <rect width="180" height="92" rx="12" class="node-card" stroke="#A855F7"/>
+    <rect x="0" y="0" width="180" height="4" rx="2" fill="#A855F7"/>
+    <text x="14" y="25" class="font-mono" font-size="10" font-weight="700" fill="#C084FC">03 • ORQUESTRAÇÃO</text>
+    <text x="14" y="48" class="font-sans" font-size="15" font-weight="800" fill="#F8FAFC">Agno Team</text>
+    <text x="14" y="66" class="font-mono" font-size="11" fill="#E9D5FF">4 Especialistas + Tools</text>
+    <text x="14" y="82" class="font-sans" font-size="10.5" fill="#94A3B8">Triador • Diretor • Copy • CFO</text>
+  </g>
+
+  <!-- NODE 4: FFmpeg 9:16 / 16:9 -->
+  <g transform="translate(730, 186)">
+    <rect width="180" height="92" rx="12" class="node-card" stroke="#FFB800"/>
+    <rect x="0" y="0" width="180" height="4" rx="2" fill="#FFB800"/>
+    <text x="14" y="25" class="font-mono" font-size="10" font-weight="700" fill="#FBBF24">04 • PRODUÇÃO</text>
+    <text x="14" y="48" class="font-sans" font-size="15" font-weight="800" fill="#F8FAFC">FFmpeg 9:16/16:9</text>
+    <text x="14" y="66" class="font-mono" font-size="11" fill="#FDE047">Legendas • Chat • Thumbs</text>
+    <text x="14" y="82" class="font-sans" font-size="10.5" fill="#94A3B8">TikTok • Reels • Shorts • YT</text>
+  </g>
+
+  <!-- NODE 5: Habblaud 8-bit -->
+  <g transform="translate(958, 186)">
+    <rect width="196" height="92" rx="12" class="node-card" stroke="#FF4655"/>
+    <rect x="0" y="0" width="196" height="4" rx="2" fill="#FF4655"/>
+    <text x="14" y="25" class="font-mono" font-size="10" font-weight="700" fill="#FF6B78">05 • GOVERNANÇA</text>
+    <text x="14" y="48" class="font-sans" font-size="15" font-weight="800" fill="#F8FAFC">Habblaud 8-bit</text>
+    <text x="14" y="66" class="font-mono" font-size="11" fill="#FCA5A5">! ASK ! Piscante • :4747</text>
+    <text x="14" y="82" class="font-sans" font-size="10.5" fill="#94A3B8">Aprovação + SQLite/Excel</text>
+    <!-- Mini blinking dot -->
+    <circle cx="180" cy="21" r="5" fill="#EF4444" filter="url(#neonGlow)" class="pulse-ask"/>
+  </g>
+
+  <!-- Footer Micro-Bar -->
+  <text x="46" y="302" class="font-mono" font-size="10.5" fill="#64748B">
+    SQLite + Excel 5 Abas  |  Heartbeat Contínuo  |  Docker Ready  |  CustomTkinter Desktop + Pixel-Art Web Office
+  </text>
+  <text x="1154" y="302" text-anchor="end" class="font-mono" font-size="10.5" fill="#475569">
+    github.com/lucassimoni98/editor-multiagentes-habblaud-agno
+  </text>
+</svg>

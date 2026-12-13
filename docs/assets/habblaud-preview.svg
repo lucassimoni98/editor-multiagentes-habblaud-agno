@@ -1,0 +1,288 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" width="900" height="380" shape-rendering="crispEdges" role="img" aria-label="Habblaud 8-bit Virtual Office Preview">
+  <defs>
+    <pattern id="pixelFloorVal" width="16" height="16" patternUnits="userSpaceOnUse">
+      <rect width="16" height="16" fill="#231620"/>
+      <rect width="8" height="8" fill="#2A1A26"/>
+      <rect x="8" y="8" width="8" height="8" fill="#2A1A26"/>
+    </pattern>
+    <pattern id="pixelFloorLol" width="16" height="16" patternUnits="userSpaceOnUse">
+      <rect width="16" height="16" fill="#102234"/>
+      <rect width="8" height="8" fill="#142A40"/>
+      <rect x="8" y="8" width="8" height="8" fill="#142A40"/>
+    </pattern>
+    <pattern id="pixelFloorCeo" width="16" height="16" patternUnits="userSpaceOnUse">
+      <rect width="16" height="16" fill="#1D1A2B"/>
+      <rect width="8" height="8" fill="#252138"/>
+      <rect x="8" y="8" width="8" height="8" fill="#252138"/>
+    </pattern>
+  </defs>
+
+  <style><![CDATA[
+    .px-font {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 800;
+    }
+    .blink-bar {
+      animation: barFlash 1.1s steps(2, start) infinite;
+    }
+    @keyframes barFlash {
+      0%   { fill: #991B1B; }
+      50%  { fill: #B45309; }
+      100% { fill: #991B1B; }
+    }
+    .blink-ask {
+      animation: askPop 0.9s steps(2, start) infinite;
+    }
+    @keyframes askPop {
+      0%   { transform: translateY(0px); opacity: 1; }
+      50%  { transform: translateY(-4px); opacity: 0.72; }
+      100% { transform: translateY(0px); opacity: 1; }
+    }
+    .blink-ask-bg {
+      animation: askColor 0.9s steps(2, start) infinite;
+    }
+    @keyframes askColor {
+      0%   { fill: #EF4444; stroke: #FEF08A; }
+      50%  { fill: #F59E0B; stroke: #FFFFFF; }
+      100% { fill: #EF4444; stroke: #FEF08A; }
+    }
+    .bob-1 {
+      animation: charBob 1.0s steps(2, start) infinite;
+    }
+    .bob-2 {
+      animation: charBob 1.2s steps(2, start) infinite;
+      animation-delay: 0.3s;
+    }
+    .bob-3 {
+      animation: charBob 1.1s steps(2, start) infinite;
+      animation-delay: 0.6s;
+    }
+    @keyframes charBob {
+      0%   { transform: translateY(0px); }
+      50%  { transform: translateY(-3px); }
+      100% { transform: translateY(0px); }
+    }
+    .screen-glow {
+      animation: screenFlicker 1.6s steps(2, start) infinite;
+    }
+    @keyframes screenFlicker {
+      0%   { opacity: 0.95; }
+      50%  { opacity: 0.65; }
+      100% { opacity: 0.95; }
+    }
+  ]]></style>
+
+  <!-- Outer Retro Frame -->
+  <rect width="900" height="380" fill="#0B0F1A"/>
+  <rect x="4" y="4" width="892" height="372" fill="#111827" stroke="#334155" stroke-width="4"/>
+
+  <!-- TOP BLINKING ALERT BAR -->
+  <rect x="8" y="8" width="884" height="36" class="blink-bar"/>
+  <rect x="8" y="44" width="884" height="4" fill="#FDE047"/>
+
+  <!-- Alert Pixel Icon -->
+  <rect x="20" y="16" width="20" height="20" fill="#FEF08A"/>
+  <rect x="28" y="19" width="4" height="9" fill="#7F1D1D"/>
+  <rect x="28" y="30" width="4" height="4" fill="#7F1D1D"/>
+
+  <text x="52" y="31" class="px-font" font-size="13" fill="#FFFFFF" letter-spacing="0.6">
+    ! ASK PENDENTE ! — APROVAÇÃO HUMANA OBRIGATÓRIA (POST / DINHEIRO / AÇÃO CRÍTICA)
+  </text>
+
+  <!-- Right Live Badge -->
+  <rect x="744" y="14" width="136" height="24" fill="#111827" stroke="#FDE047" stroke-width="2"/>
+  <rect x="752" y="22" width="8" height="8" fill="#22C55E"/>
+  <text x="768" y="30" class="px-font" font-size="11" fill="#86EFAC">HABBLAUD :4747</text>
+
+  <!-- ========================================================= -->
+  <!-- ROOM 1: SALA LEÃO DO FRENÉTICO (VALORANT)                  -->
+  <!-- ========================================================= -->
+  <g transform="translate(16, 60)">
+    <!-- Room Floor & Wall -->
+    <rect x="0" y="0" width="278" height="262" fill="url(#pixelFloorVal)" stroke="#FF4655" stroke-width="4"/>
+    <rect x="4" y="4" width="270" height="42" fill="#3B1219"/>
+    <rect x="4" y="46" width="270" height="4" fill="#FFB800"/>
+
+    <!-- Room Header Banner -->
+    <rect x="12" y="12" width="18" height="18" fill="#FFB800"/>
+    <rect x="16" y="16" width="10" height="10" fill="#FF4655"/>
+    <text x="38" y="26" class="px-font" font-size="12" fill="#FFB800">LEÃO DO FRENÉTICO</text>
+    <text x="38" y="40" class="px-font" font-size="10" fill="#FCA5A5">VALORANT • SWIFTPLAY</text>
+
+    <!-- Desk 1 (Ingestor) -->
+    <rect x="24" y="120" width="104" height="28" fill="#5C3A21" stroke="#2D1B0E" stroke-width="2"/>
+    <rect x="30" y="148" width="8" height="18" fill="#3E2514"/>
+    <rect x="112" y="148" width="8" height="18" fill="#3E2514"/>
+    <!-- Monitor 1 -->
+    <rect x="52" y="96" width="44" height="26" fill="#0F172A" stroke="#64748B" stroke-width="2"/>
+    <rect x="56" y="100" width="36" height="18" fill="#22C55E" class="screen-glow"/>
+    <rect x="68" y="122" width="12" height="4" fill="#64748B"/>
+    <!-- Pixel Character 1: Ingestor -->
+    <g class="bob-1">
+      <rect x="64" y="150" width="20" height="18" fill="#FDBA74"/> <!-- head -->
+      <rect x="64" y="146" width="20" height="6" fill="#1E293B"/>  <!-- hair -->
+      <rect x="68" y="156" width="4" height="4" fill="#0F172A"/>   <!-- eye L -->
+      <rect x="76" y="156" width="4" height="4" fill="#0F172A"/>   <!-- eye R -->
+      <rect x="60" y="168" width="28" height="22" fill="#22C55E"/> <!-- shirt -->
+      <rect x="64" y="190" width="8" height="12" fill="#1E293B"/>  <!-- leg L -->
+      <rect x="76" y="190" width="8" height="12" fill="#1E293B"/>  <!-- leg R -->
+    </g>
+    <rect x="34" y="208" width="82" height="18" fill="#0F172A" stroke="#22C55E" stroke-width="2"/>
+    <text x="75" y="220" text-anchor="middle" class="px-font" font-size="9" fill="#86EFAC">INGESTOR</text>
+
+    <!-- Desk 2 (Triador IA) -->
+    <rect x="150" y="120" width="104" height="28" fill="#5C3A21" stroke="#2D1B0E" stroke-width="2"/>
+    <rect x="156" y="148" width="8" height="18" fill="#3E2514"/>
+    <rect x="238" y="148" width="8" height="18" fill="#3E2514"/>
+    <!-- Monitor 2 -->
+    <rect x="178" y="96" width="44" height="26" fill="#0F172A" stroke="#64748B" stroke-width="2"/>
+    <rect x="182" y="100" width="36" height="18" fill="#38BDF8" class="screen-glow"/>
+    <rect x="194" y="122" width="12" height="4" fill="#64748B"/>
+    <!-- Pixel Character 2: Triador IA -->
+    <g class="bob-2">
+      <rect x="190" y="150" width="20" height="18" fill="#FDE68A"/>
+      <rect x="190" y="146" width="20" height="6" fill="#FF4655"/>
+      <rect x="194" y="156" width="4" height="4" fill="#0F172A"/>
+      <rect x="202" y="156" width="4" height="4" fill="#0F172A"/>
+      <rect x="186" y="168" width="28" height="22" fill="#38BDF8"/>
+      <rect x="190" y="190" width="8" height="12" fill="#1E293B"/>
+      <rect x="202" y="190" width="8" height="12" fill="#1E293B"/>
+    </g>
+    <rect x="158" y="208" width="86" height="18" fill="#0F172A" stroke="#38BDF8" stroke-width="2"/>
+    <text x="201" y="220" text-anchor="middle" class="px-font" font-size="9" fill="#7DD3FC">TRIADOR IA</text>
+
+    <!-- Speech Bubble Small -->
+    <rect x="136" y="60" width="128" height="22" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+    <text x="200" y="75" text-anchor="middle" class="px-font" font-size="9" fill="#0F172A">GEMINI 3.5: OK!</text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- ROOM 2: SALA REI DO ARAM (LEAGUE OF LEGENDS)               -->
+  <!-- ========================================================= -->
+  <g transform="translate(310, 60)">
+    <rect x="0" y="0" width="278" height="262" fill="url(#pixelFloorLol)" stroke="#0AC8B9" stroke-width="4"/>
+    <rect x="4" y="4" width="270" height="42" fill="#0B2938"/>
+    <rect x="4" y="46" width="270" height="4" fill="#C89B3C"/>
+
+    <!-- Room Header Banner -->
+    <rect x="12" y="12" width="18" height="18" fill="#C89B3C"/>
+    <rect x="16" y="16" width="10" height="10" fill="#0AC8B9"/>
+    <text x="38" y="26" class="px-font" font-size="12" fill="#5EF2E6">REI DO ARAM</text>
+    <text x="38" y="40" class="px-font" font-size="10" fill="#FDE68A">LEAGUE OF LEGENDS</text>
+
+    <!-- Desk 3 (Diretor Zoeira) -->
+    <rect x="24" y="120" width="104" height="28" fill="#3B4252" stroke="#1E293B" stroke-width="2"/>
+    <rect x="30" y="148" width="8" height="18" fill="#1E293B"/>
+    <rect x="112" y="148" width="8" height="18" fill="#1E293B"/>
+    <!-- Monitor 3 -->
+    <rect x="52" y="96" width="44" height="26" fill="#0F172A" stroke="#64748B" stroke-width="2"/>
+    <rect x="56" y="100" width="36" height="18" fill="#FFB800" class="screen-glow"/>
+    <rect x="68" y="122" width="12" height="4" fill="#64748B"/>
+    <!-- Pixel Character 3: Diretor Zoeira -->
+    <g class="bob-3">
+      <rect x="64" y="150" width="20" height="18" fill="#FDBA74"/>
+      <rect x="64" y="146" width="20" height="6" fill="#A855F7"/>
+      <rect x="68" y="156" width="4" height="4" fill="#0F172A"/>
+      <rect x="76" y="156" width="4" height="4" fill="#0F172A"/>
+      <rect x="60" y="168" width="28" height="22" fill="#A855F7"/>
+      <rect x="64" y="190" width="8" height="12" fill="#0F172A"/>
+      <rect x="76" y="190" width="8" height="12" fill="#0F172A"/>
+    </g>
+    <rect x="22" y="208" width="106" height="18" fill="#0F172A" stroke="#A855F7" stroke-width="2"/>
+    <text x="75" y="220" text-anchor="middle" class="px-font" font-size="9" fill="#E9D5FF">DIRETOR ZOEIRA</text>
+
+    <!-- Desk 4 (Brand & Copy) -->
+    <rect x="150" y="120" width="104" height="28" fill="#3B4252" stroke="#1E293B" stroke-width="2"/>
+    <rect x="156" y="148" width="8" height="18" fill="#1E293B"/>
+    <rect x="238" y="148" width="8" height="18" fill="#1E293B"/>
+    <!-- Monitor 4 -->
+    <rect x="178" y="96" width="44" height="26" fill="#0F172A" stroke="#64748B" stroke-width="2"/>
+    <rect x="182" y="100" width="36" height="18" fill="#0AC8B9" class="screen-glow"/>
+    <rect x="194" y="122" width="12" height="4" fill="#64748B"/>
+    <!-- Pixel Character 4: Brand & Copy -->
+    <g class="bob-1">
+      <rect x="190" y="150" width="20" height="18" fill="#FED7AA"/>
+      <rect x="190" y="146" width="20" height="6" fill="#C89B3C"/>
+      <rect x="194" y="156" width="4" height="4" fill="#0F172A"/>
+      <rect x="202" y="156" width="4" height="4" fill="#0F172A"/>
+      <rect x="186" y="168" width="28" height="22" fill="#0AC8B9"/>
+      <rect x="190" y="190" width="8" height="12" fill="#0F172A"/>
+      <rect x="202" y="190" width="8" height="12" fill="#0F172A"/>
+    </g>
+    <rect x="150" y="208" width="102" height="18" fill="#0F172A" stroke="#0AC8B9" stroke-width="2"/>
+    <text x="201" y="220" text-anchor="middle" class="px-font" font-size="9" fill="#5EF2E6">BRAND &amp; COPY</text>
+
+    <!-- Speech Bubble Small -->
+    <rect x="18" y="60" width="136" height="22" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+    <text x="86" y="75" text-anchor="middle" class="px-font" font-size="9" fill="#0F172A">RENDER 9:16 + 16:9</text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- ROOM 3: SALA CEO / COFRE (GATEKEEPER CFO + BLINKING ASK!)  -->
+  <!-- ========================================================= -->
+  <g transform="translate(604, 60)">
+    <rect x="0" y="0" width="280" height="262" fill="url(#pixelFloorCeo)" stroke="#EF4444" stroke-width="4"/>
+    <rect x="4" y="4" width="272" height="42" fill="#2A1424"/>
+    <rect x="4" y="46" width="272" height="4" fill="#EF4444"/>
+
+    <!-- Room Header Banner -->
+    <rect x="12" y="12" width="18" height="18" fill="#EF4444"/>
+    <rect x="16" y="16" width="10" height="10" fill="#FDE047"/>
+    <text x="38" y="26" class="px-font" font-size="12" fill="#FDE047">SALA CEO / COFRE</text>
+    <text x="38" y="40" class="px-font" font-size="10" fill="#FCA5A5">GOVERNANÇA &amp; ORÇAMENTO</text>
+
+    <!-- Pixel Vault / Safe -->
+    <rect x="196" y="68" width="64" height="64" fill="#334155" stroke="#94A3B8" stroke-width="3"/>
+    <rect x="206" y="78" width="44" height="44" fill="#1E293B" stroke="#CBD5E1" stroke-width="2"/>
+    <rect x="222" y="94" width="12" height="12" fill="#FBBF24"/>
+    <rect x="226" y="98" width="4" height="4" fill="#0F172A"/>
+    <text x="228" y="146" text-anchor="middle" class="px-font" font-size="9" fill="#FDE047">$25/MÊS</text>
+
+    <!-- BLINKING ! ASK ! BUBBLE ABOVE GATEKEEPER -->
+    <g class="blink-ask">
+      <rect x="28" y="60" width="144" height="36" stroke-width="3" class="blink-ask-bg"/>
+      <polygon points="88,96 100,96 94,106" fill="#EF4444"/>
+      <text x="100" y="83" text-anchor="middle" class="px-font" font-size="15" fill="#FFFFFF">! ASK !</text>
+    </g>
+
+    <!-- Executive Desk -->
+    <rect x="34" y="126" width="130" height="28" fill="#4C1D95" stroke="#C084FC" stroke-width="2"/>
+    <rect x="42" y="154" width="10" height="16" fill="#2E1065"/>
+    <rect x="146" y="154" width="10" height="16" fill="#2E1065"/>
+    <!-- Monitor -->
+    <rect x="76" y="104" width="46" height="24" fill="#0F172A" stroke="#F87171" stroke-width="2"/>
+    <rect x="80" y="108" width="38" height="16" fill="#EF4444" class="screen-glow"/>
+
+    <!-- Pixel Character 5: Gatekeeper CFO -->
+    <g class="bob-2">
+      <rect x="88" y="152" width="22" height="18" fill="#FDBA74"/>
+      <rect x="88" y="148" width="22" height="6" fill="#FBBF24"/>
+      <rect x="92" y="158" width="4" height="4" fill="#0F172A"/>
+      <rect x="102" y="158" width="4" height="4" fill="#0F172A"/>
+      <rect x="84" y="170" width="30" height="22" fill="#DC2626"/>
+      <rect x="96" y="170" width="6" height="16" fill="#FDE047"/> <!-- tie -->
+      <rect x="88" y="192" width="8" height="12" fill="#0F172A"/>
+      <rect x="102" y="192" width="8" height="12" fill="#0F172A"/>
+    </g>
+
+    <rect x="36" y="208" width="128" height="18" fill="#0F172A" stroke="#EF4444" stroke-width="2"/>
+    <text x="100" y="220" text-anchor="middle" class="px-font" font-size="9" fill="#FCA5A5">GATEKEEPER CFO</text>
+
+    <!-- Action Pixel Buttons inside CEO room -->
+    <rect x="26" y="234" width="106" height="20" fill="#16A34A" stroke="#86EFAC" stroke-width="2"/>
+    <text x="79" y="248" text-anchor="middle" class="px-font" font-size="10" fill="#FFFFFF">[ APROVAR ]</text>
+
+    <rect x="144" y="234" width="110" height="20" fill="#991B1B" stroke="#FCA5A5" stroke-width="2"/>
+    <text x="199" y="248" text-anchor="middle" class="px-font" font-size="10" fill="#FFFFFF">[ REJEITAR ]</text>
+  </g>
+
+  <!-- BOTTOM HUD BAR -->
+  <rect x="16" y="332" width="868" height="34" fill="#0F172A" stroke="#334155" stroke-width="2"/>
+  <rect x="26" y="343" width="10" height="10" fill="#22C55E"/>
+  <text x="44" y="353" class="px-font" font-size="10.5" fill="#CBD5E1">
+    HEARTBEAT: ATIVO  |  SQLITE + EXCEL: SYNC OK  |  ORIGINAIS: 100% READ-ONLY
+  </text>
+  <text x="872" y="353" text-anchor="end" class="px-font" font-size="10.5" fill="#FDE047">
+    POLLING 2s • 5 AGENTES AO VIVO
+  </text>
+</svg>
