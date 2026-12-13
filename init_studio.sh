@@ -63,9 +63,15 @@ fi
 echo "[2/4] Executando ciclo inicial do Heartbeat (--run-once --max-downloads 0)..."
 python "$ROOT_DIR/run_studio.py" --run-once --max-downloads 0 || true
 
-# Sobe Agno Playground em background (se pacote agno estiver instalado)
+# Sobe Habblaud Office e Agno Playground em background
+HABBLAUD_PID=""
 AGNO_PID=""
 cleanup() {
+  if [ -n "$HABBLAUD_PID" ] && kill -0 "$HABBLAUD_PID" >/dev/null 2>&1; then
+    echo ""
+    echo "[shutdown] Encerrando Escritório Virtual Habblaud (PID $HABBLAUD_PID)..."
+    kill "$HABBLAUD_PID" >/dev/null 2>&1 || true
+  fi
   if [ -n "$AGNO_PID" ] && kill -0 "$AGNO_PID" >/dev/null 2>&1; then
     echo ""
     echo "[shutdown] Encerrando Agno Playground (PID $AGNO_PID)..."
@@ -74,14 +80,24 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+echo "[3/5] Subindo Escritório Virtual Pixel-Art Habblaud (http://127.0.0.1:4747)..."
+python "$ROOT_DIR/run_studio.py" --habblaud --no-browser --habblaud-host 127.0.0.1 --habblaud-port 4747 &
+HABBLAUD_PID=$!
+sleep 1
+if command -v open >/dev/null 2>&1; then
+  open "http://127.0.0.1:4747" >/dev/null 2>&1 || true
+elif command -v xdg-open >/dev/null 2>&1; then
+  xdg-open "http://127.0.0.1:4747" >/dev/null 2>&1 || true
+fi
+
 if python -c "import agno" >/dev/null 2>&1; then
-  echo "[3/4] Subindo Agno Playground em background (http://127.0.0.1:7777)..."
+  echo "[4/5] Subindo Agno Playground em background (http://127.0.0.1:7777)..."
   python "$ROOT_DIR/run_studio.py" --agno --agno-playground --agno-host 127.0.0.1 --agno-port 7777 &
   AGNO_PID=$!
 else
-  echo "[3/4] Agno não disponível no ambiente; pulando Playground web."
+  echo "[4/5] Agno não disponível no ambiente; pulando Playground web."
 fi
 
 # (d) Abre a Central Desktop (CustomTkinter) com Heartbeat e ASKs piscantes
-echo "[4/4] Abrindo Central Desktop (CustomTkinter — Heartbeat + ASKs Piscantes)..."
+echo "[5/5] Abrindo Central Desktop (CustomTkinter — Heartbeat + ASKs Piscantes)..."
 python "$ROOT_DIR/run_studio.py" --ui

@@ -23,8 +23,9 @@ O que o `./init_studio.sh` faz automaticamente:
 1. Cria/ativa `.venv` e instala `requirements.txt` (com cache por hash para não reinstalar sem necessidade).
 2. Abre o mapa visual interativo **Archify** (`docs/archify_overview.html`) no navegador.
 3. Executa 1 ciclo inicial rápido do Heartbeat (`--run-once --max-downloads 0`) usando os clipes já disponíveis em `data/raw_clips/`.
-4. Sobe o **Agno Playground** em background (`http://127.0.0.1:7777`).
-5. Abre a **Central Desktop em CustomTkinter** (tema cinza claro) com controle do Heartbeat e **ASKs piscantes** para aprovar/rejeitar posts, custos de API e ações críticas.
+4. Sobe o **Escritório Virtual Pixel-Art Habblaud** (`http://127.0.0.1:4747`) com os 5 bonequinhos animados e ASKs piscantes em tempo real.
+5. Sobe o **Agno Playground** em background (`http://127.0.0.1:7777`).
+6. Abre a **Central Desktop em CustomTkinter** (tema cinza claro) com controle do Heartbeat e **ASKs piscantes** para aprovar/rejeitar posts, custos de API e ações críticas.
 
 Você também pode disparar o mesmo fluxo direto via Python (com a `.venv` ativa):
 
@@ -39,6 +40,7 @@ python run_studio.py --all
 | Comando | O que faz |
 | --- | --- |
 | `python run_studio.py --ui` | Abre a Central Desktop (CustomTkinter) com painel dos 2 canais, Heartbeat e ASKs piscantes |
+| `python run_studio.py --habblaud` | Sobe o Escritório Virtual Pixel-Art **Habblaud** (`http://127.0.0.1:4747`) com 5 agentes animados e ASKs piscantes |
 | `python run_studio.py --run-once` | Roda 1 ciclo completo (Drive -> Triagem Gemini -> Edição 9:16/16:9 -> Thumbs -> ASKs -> SQLite/Excel) |
 | `python run_studio.py --run-once --max-downloads 0` | Roda 1 ciclo rápido usando apenas os clipes já baixados em `data/raw_clips/` |
 | `python run_studio.py --daemon` | Roda o serviço contínuo de Heartbeat no terminal (intervalo configurável via `--interval-minutes`) |
@@ -54,8 +56,9 @@ python run_studio.py --all
 
 ## 3. Docker (Produção / Backend)
 
-O projeto inclui `Dockerfile` (Python 3.11 + FFmpeg completo, sem copiar `.env`) e `docker-compose.yml` com 2 serviços:
+O projeto inclui `Dockerfile` (Python 3.11 + FFmpeg completo, sem copiar `.env`) e `docker-compose.yml` com 3 serviços:
 - `studio-daemon`: Heartbeat contínuo + pipeline de vídeo/áudio/logs.
+- `habblaud-office`: Escritório Virtual Pixel-Art **Habblaud** na porta `4747`.
 - `agno-playground`: interface web dos multiagentes na porta `7777`.
 
 ```bash

@@ -36,6 +36,7 @@ _garantir_raiz_no_sys_path()
 
 from src.agents.studio_team import AGNO_AVAILABLE, run_studio_cli  # noqa: E402
 from src.approval_ui.app import CTK_DISPONIVEL, iniciar_app  # noqa: E402
+from src.habblaud_office import start_habblaud_server  # noqa: E402
 from src.orchestrator.approvals import ApprovalManager  # noqa: E402
 from src.orchestrator.heartbeat import HeartbeatConfig, HeartbeatOrchestrator  # noqa: E402
 from src.storage.logger_db import StudioLoggerDB, resolver_raiz_projeto  # noqa: E402
@@ -93,10 +94,15 @@ def construir_parser() -> argparse.ArgumentParser:
         help="Executa o time multiagente Agno (Triador, Diretor, Brand & Copy, Gatekeeper).",
     )
     modo.add_argument(
+        "--habblaud",
+        action="store_true",
+        help="Inicia o Escritório Virtual Pixel-Art Habblaud (porta padrão 4747) com ASKs piscantes.",
+    )
+    modo.add_argument(
         "--all",
         action="store_true",
         help=(
-            "Modo completo em 1 comando: abre Archify no navegador, roda 1 ciclo inicial "
+            "Modo completo em 1 comando: abre Archify + Habblaud no navegador, roda 1 ciclo inicial "
             "(local/rápido), sobe Agno Playground em background e abre a Central Desktop."
         ),
     )
@@ -184,6 +190,18 @@ def construir_parser() -> argparse.ArgumentParser:
         default=7777,
         help="Porta do Agno Playground (padrão: 7777).",
     )
+    parser.add_argument(
+        "--habblaud-host",
+        type=str,
+        default="127.0.0.1",
+        help="Host do Escritório Virtual Habblaud (padrão: 127.0.0.1).",
+    )
+    parser.add_argument(
+        "--habblaud-port",
+        type=int,
+        default=4747,
+        help="Porta do Escritório Virtual Habblaud (padrão: 4747).",
+    )
     return parser
 
 
@@ -239,7 +257,25 @@ def _executar_modo_completo(
     finally:
         orchestrator.config.max_downloads = max_dl_original
 
-    # 3. Sobe Agno Playground em background (se disponível)
+    # 3. Sobe Escritório Virtual Pixel-Art Habblaud em background
+    habblaud_srv = None
+    try:
+        habblaud_srv = start_habblaud_server(
+            host=args.habblaud_host,
+            port=args.habblaud_port,
+            logger_db=db,
+            background=True,
+        )
+        print(f"[3/5] Escritório Virtual Habblaud ativo em: {habblaud_srv.url}")
+        if not args.no_browser:
+            try:
+                webbrowser.open(habblaud_srv.url)
+            except Exception as exc:
+                print(f"      Aviso: não foi possível abrir o Habblaud no navegador ({exc}).")
+    except Exception as exc:
+        print(f"[3/5] Aviso: falha ao iniciar Habblaud ({exc}).")
+
+    # 4. Sobe Agno Playground em background (se disponível)
     playground_proc: Optional[subprocess.Popen[bytes]] = None
     if AGNO_AVAILABLE:
         cmd = [
@@ -253,7 +289,7 @@ def _executar_modo_completo(
             str(args.agno_port),
         ]
         print(
-            f"[3/4] Subindo Agno Playground em background: "
+            f"[4/5] Subindo Agno Playground em background: "
             f"http://{args.agno_host}:{args.agno_port}"
         )
         try:
@@ -262,22 +298,25 @@ def _executar_modo_completo(
             print(f"      Aviso: falha ao iniciar Agno Playground ({exc}).")
     else:
         print(
-            "[3/4] Agno Playground ignorado (pacote 'agno' não instalado neste Python; "
+            "[4/5] Agno Playground ignorado (pacote 'agno' não instalado neste Python; "
             "instale com: pip install -r requirements.txt)."
         )
 
-    # 4. Abre a Central Desktop (CustomTkinter)
+    # 5. Abre a Central Desktop (CustomTkinter)
     try:
         if not CTK_DISPONIVEL:
             print(
-                "[4/4] Central Desktop indisponível ('customtkinter' não instalado). "
+                "[5/5] Central Desktop indisponível ('customtkinter' não instalado). "
                 "Instale com: pip install -r requirements.txt"
             )
             return 1
-        print("[4/4] Abrindo Gaming Media Studio - Central do Orquestrador (CustomTkinter)...")
+        print("[5/5] Abrindo Gaming Media Studio - Central do Orquestrador (CustomTkinter)...")
         iniciar_app(db=db, orchestrator=orchestrator)
         return 0
     finally:
+        if habblaud_srv is not None:
+            print("Encerrando Escritório Virtual Habblaud...")
+            habblaud_srv.stop()
         if playground_proc is not None and playground_proc.poll() is None:
             print("Encerrando Agno Playground em background...")
             playground_proc.terminate()
@@ -302,6 +341,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             args.approve,
             args.reject,
             args.agno,
+            args.habblaud,
             args.all,
         ]
     ):
@@ -377,6 +417,22 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.ui:
         iniciar_app(db=db, orchestrator=orchestrator)
+        return 0
+
+    if args.habblaud:
+        url = f"http://{args.habblaud_host}:{args.habblaud_port}"
+        print(f"Iniciando Escritório Virtual Pixel-Art Habblaud em {url} (Ctrl+C para sair)...")
+        if not args.no_browser and args.habblaud_host in ("127.0.0.1", "localhost"):
+            try:
+                webbrowser.open(url)
+            except Exception:
+                pass
+        start_habblaud_server(
+            host=args.habblaud_host,
+            port=args.habblaud_port,
+            logger_db=db,
+            background=False,
+        )
         return 0
 
     if args.all:

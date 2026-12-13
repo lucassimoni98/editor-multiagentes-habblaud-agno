@@ -25,6 +25,6 @@ COPY init_studio.sh /app/init_studio.sh
 
 RUN mkdir -p /app/data/raw_clips /app/output
 
-EXPOSE 7777
+EXPOSE 4747 7777
 
 CMD ["python", "run_studio.py", "--daemon", "--no-notify"]

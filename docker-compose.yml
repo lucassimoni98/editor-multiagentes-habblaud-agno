@@ -13,6 +13,32 @@ services:
       - ./config:/app/config
     command: ["python", "run_studio.py", "--daemon", "--no-notify"]
 
+  habblaud-office:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gaming-media-studio-habblaud
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "4747:4747"
+    volumes:
+      - ./data:/app/data
+      - ./output:/app/output
+      - ./config:/app/config
+    command:
+      [
+        "python",
+        "run_studio.py",
+        "--habblaud",
+        "--no-browser",
+        "--habblaud-host",
+        "0.0.0.0",
+        "--habblaud-port",
+        "4747",
+      ]
+
   agno-playground:
     build:
       context: .
